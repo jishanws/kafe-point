@@ -1,0 +1,189 @@
+-- ============================================================================
+-- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
+-- Course:  DBMS Lab Mini Project (Group 2: E-Commerce Order Tracking & Review)
+-- File:    01_schema.sql
+-- Target:  MySQL 8.0+ (Compatible with MySQL Workbench)
+-- Notes:   Normalized to 3NF with PK, FK, UNIQUE, CHECK, NOT NULL, and INDEXES
+-- ============================================================================
+
+DROP DATABASE IF EXISTS kafelo_db;
+CREATE DATABASE kafelo_db
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE kafelo_db;
+
+-- ----------------------------------------------------------------------------
+-- 1. USERS: Customers, Baristas, and Cafe Admins
+-- ----------------------------------------------------------------------------
+CREATE TABLE users (
+    user_id     INT AUTO_INCREMENT PRIMARY KEY,
+    full_name   VARCHAR(100) NOT NULL,
+    email       VARCHAR(120) NOT NULL UNIQUE,
+    phone       VARCHAR(20)  NOT NULL UNIQUE,
+    password    VARCHAR(100) NOT NULL,
+    role        ENUM('customer', 'barista', 'admin') NOT NULL DEFAULT 'customer',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ----------------------------------------------------------------------------
+-- 2. CATEGORIES: Menu and Take-Home Product Categories
+-- ----------------------------------------------------------------------------
+CREATE TABLE categories (
+    category_id    INT AUTO_INCREMENT PRIMARY KEY,
+    category_name  VARCHAR(80) NOT NULL UNIQUE,
+    description    VARCHAR(255) NOT NULL
+);
+
+-- ----------------------------------------------------------------------------
+-- 3. PRODUCTS: Drinks, Bakery Snacks, and Take-Home Coffee/Tea Items
+-- ----------------------------------------------------------------------------
+CREATE TABLE products (
+    product_id     INT AUTO_INCREMENT PRIMARY KEY,
+    category_id    INT NOT NULL,
+    product_name   VARCHAR(120) NOT NULL UNIQUE,
+    description    VARCHAR(255) NOT NULL,
+    price_bdt      DECIMAL(10, 2) NOT NULL,
+    stock_qty      INT NOT NULL DEFAULT 0,
+    track_stock    TINYINT(1) NOT NULL DEFAULT 1,
+    prep_minutes   INT NOT NULL DEFAULT 5,
+    is_available   TINYINT(1) NOT NULL DEFAULT 1,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_products_category
+        FOREIGN KEY (category_id) REFERENCES categories(category_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    CONSTRAINT chk_products_price CHECK (price_bdt > 0),
+    CONSTRAINT chk_products_stock CHECK (stock_qty >= 0),
+    CONSTRAINT chk_products_track_stock CHECK (track_stock IN (0, 1)),
+    CONSTRAINT chk_products_prep  CHECK (prep_minutes > 0)
+);
+
+-- ----------------------------------------------------------------------------
+-- 4. ORDERS: In-Cafe Dine-In (Table #) or Counter Takeaway Orders
+-- ----------------------------------------------------------------------------
+CREATE TABLE orders (
+    order_id        INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id     INT NOT NULL,
+    token_number    VARCHAR(20) NOT NULL UNIQUE,
+    service_type    ENUM('Dine-In', 'Takeaway') NOT NULL DEFAULT 'Dine-In',
+    table_number    VARCHAR(15) NULL,
+    current_status  ENUM('Placed', 'Preparing', 'Ready', 'Completed', 'Cancelled')
+                    NOT NULL DEFAULT 'Placed',
+    total_amount    DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    special_note    VARCHAR(255) NULL,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_orders_customer
+        FOREIGN KEY (customer_id) REFERENCES users(user_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    CONSTRAINT chk_orders_total CHECK (total_amount >= 0),
+    CONSTRAINT chk_orders_table_rule CHECK (
+        (service_type = 'Dine-In' AND table_number IS NOT NULL)
+        OR (service_type = 'Takeaway')
+    )
+);
+
+-- ----------------------------------------------------------------------------
+-- 5. ORDER_ITEMS: Line Items (Resolves M:N; stores unit_price snapshot for 3NF)
+-- ----------------------------------------------------------------------------
+CREATE TABLE order_items (
+    order_item_id  INT AUTO_INCREMENT PRIMARY KEY,
+    order_id       INT NOT NULL,
+    product_id     INT NOT NULL,
+    quantity       INT NOT NULL,
+    unit_price     DECIMAL(10, 2) NOT NULL,
+    stock_tracked  TINYINT(1) NOT NULL DEFAULT 1,
+
+    CONSTRAINT fk_items_order
+        FOREIGN KEY (order_id) REFERENCES orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_items_product
+        FOREIGN KEY (product_id) REFERENCES products(product_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    CONSTRAINT uq_order_product UNIQUE (order_id, product_id),
+    CONSTRAINT chk_items_qty   CHECK (quantity > 0),
+    CONSTRAINT chk_items_price CHECK (unit_price > 0),
+    CONSTRAINT chk_items_stock_tracked CHECK (stock_tracked IN (0, 1))
+);
+
+-- ----------------------------------------------------------------------------
+-- 6. PAYMENTS: 1:1 Payment Record per Order (Local Bangladeshi Methods)
+-- ----------------------------------------------------------------------------
+CREATE TABLE payments (
+    payment_id      INT AUTO_INCREMENT PRIMARY KEY,
+    order_id        INT NOT NULL UNIQUE,
+    payment_method  ENUM('Cash at Counter', 'bKash', 'Nagad', 'Card') NOT NULL,
+    payment_status  ENUM('Pending', 'Paid', 'Refunded') NOT NULL DEFAULT 'Pending',
+    paid_amount     DECIMAL(10, 2) NOT NULL,
+    trx_reference   VARCHAR(60) NULL,
+    paid_at         DATETIME NULL,
+
+    CONSTRAINT fk_payments_order
+        FOREIGN KEY (order_id) REFERENCES orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT chk_payments_amount CHECK (paid_amount >= 0)
+);
+
+-- ----------------------------------------------------------------------------
+-- 7. ORDER_TRACKING: Timestamped Stage History for Live Order Tracking
+-- ----------------------------------------------------------------------------
+CREATE TABLE order_tracking (
+    tracking_id   INT AUTO_INCREMENT PRIMARY KEY,
+    order_id      INT NOT NULL,
+    status_stage  ENUM('Placed', 'Preparing', 'Ready', 'Completed', 'Cancelled') NOT NULL,
+    updated_by    INT NULL,
+    note          VARCHAR(255) NOT NULL,
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_tracking_order
+        FOREIGN KEY (order_id) REFERENCES orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_tracking_staff
+        FOREIGN KEY (updated_by) REFERENCES users(user_id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+-- ----------------------------------------------------------------------------
+-- 8. REVIEWS: Verified Purchase Reviews (Allowed only after Order Completed)
+-- ----------------------------------------------------------------------------
+CREATE TABLE reviews (
+    review_id    INT AUTO_INCREMENT PRIMARY KEY,
+    order_id     INT NOT NULL,
+    product_id   INT NOT NULL,
+    customer_id  INT NOT NULL,
+    rating       TINYINT NOT NULL,
+    comment      VARCHAR(500) NOT NULL,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_reviews_order
+        FOREIGN KEY (order_id) REFERENCES orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_product
+        FOREIGN KEY (product_id) REFERENCES products(product_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_customer
+        FOREIGN KEY (customer_id) REFERENCES users(user_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT uq_verified_review UNIQUE (order_id, product_id, customer_id),
+    CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+);
+
+-- ----------------------------------------------------------------------------
+-- PERFORMANCE INDEXES
+-- ----------------------------------------------------------------------------
+CREATE INDEX idx_products_category ON products(category_id);
+CREATE INDEX idx_orders_status     ON orders(current_status, created_at);
+CREATE INDEX idx_orders_customer   ON orders(customer_id);
+CREATE INDEX idx_tracking_order    ON order_tracking(order_id, updated_at);
+CREATE INDEX idx_reviews_product   ON reviews(product_id);

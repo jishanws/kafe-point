@@ -1,0 +1,16 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/cafes/chagunjan",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/cafes/chagunjan",
+      "destination": "/index.html"
+    }
+  ],
+  "trailingSlash": false
+}

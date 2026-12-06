@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>KafePoint — DBMS Lab Mini Project Report (Group 2)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 15mm 14mm 15mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Liberation Serif", Georgia, "Times New Roman", serif;
+      color: #1f1a17;
+      font-size: 9.8pt;
+      line-height: 1.38;
+      margin: 0;
+    }
+    .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    h1, h2, h3 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2c1e16; margin: 0 0 5px; }
+    h1 { font-size: 16pt; }
+    h2 { font-size: 11.5pt; border-bottom: 1.5px solid #b85d3b; padding-bottom: 2px; margin-top: 11px; }
+    h3 { font-size: 10pt; color: #7a3b22; margin-top: 7px; }
+    p { margin: 0 0 6px; text-align: justify; }
+    ul { margin: 2px 0 6px 18px; padding: 0; }
+    li { margin-bottom: 2px; }
+
+    .header-box {
+      border: 1.5px solid #2c1e16;
+      background: #faf7f2;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 16px;
+      font-size: 9pt;
+      margin-top: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 5px 0 8px;
+      font-size: 8.6pt;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    th, td {
+      border: 1px solid #d4c8ba;
+      padding: 3.5px 6px;
+      text-align: left;
+    }
+    th { background: #f2ebe2; color: #2c1e16; font-weight: 700; }
+
+    pre {
+      background: #f6f3ee;
+      border: 1px solid #ded4c8;
+      border-left: 3px solid #b85d3b;
+      padding: 5px 8px;
+      font-family: "Liberation Mono", Consolas, monospace;
+      font-size: 7.7pt;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      margin: 4px 0 7px;
+      border-radius: 3px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .er-wrap {
+      border: 1px solid #d4c8ba;
+      background: #fff;
+      padding: 6px;
+      border-radius: 5px;
+      margin: 5px 0 7px;
+      text-align: center;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: system-ui, sans-serif;
+      font-size: 8pt;
+      margin-bottom: 3px;
+    }
+    .bar-label { width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; background: #eee7de; height: 10px; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #b85d3b; }
+    .bar-val { width: 78px; text-align: right; font-weight: 600; }
+
+    .page-break { page-break-before: always; }
+    .avoid-break { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: COVER HEADER + SECTION A (EP2) -->
+  <div class="header-box">
+    <div class="sans" style="font-size:8.5pt; color:#b85d3b; font-weight:700; letter-spacing:0.04em;">
+      DEPARTMENT OF CSE · DATABASE MANAGEMENT SYSTEMS LAB MINI PROJECT (COMPLEX ENGINEERING PROBLEM)
+    </div>
+    <h1 style="margin-top:3px;">KafePoint: An In-Café E-Commerce Order Tracking &amp; Review System</h1>
+    <div class="meta-grid sans">
+      <div><strong>Group:</strong> Group 2 (Retail &amp; E-Commerce)</div>
+      <div><strong>Target Stack:</strong> MySQL 8.0, MySQL Workbench, Node.js, Express</div>
+      <div><strong>Prepared by:</strong> Group 2 · Retail &amp; E-Commerce</div>
+      <div><strong>Course:</strong> Database Management Systems Lab · <strong>Deadline:</strong> 19.04.2026</div>
+    </div>
+  </div>
+
+  <h2>1. Introduction &amp; Problem Identification (EP2)</h2>
+  <p>
+    Local Bangladeshi cafés and campus cafeterias face recurring operational friction during peak hangout (<em>adda</em>) hours:
+    customers wait in counter queues to place orders, lack visibility into preparation progress, settle payments manually without digital audit trails,
+    and leave unverified social-media reviews disconnected from real purchases. Conversely, generic online food-delivery platforms focus on home couriers
+    rather than in-café table/counter workflows. <strong>KafePoint</strong> solves this by providing a unified, lightweight in-café e-commerce platform
+    where seated or walk-in guests browse the menu in <strong>BDT (৳)</strong>, submit Dine-In (Table #) or Counter Takeaway orders, pay via local methods
+    (<strong>bKash, Nagad, Card, or Cash at Counter</strong>), track preparation stages in real time, and post verified product reviews only after order completion.
+  </p>
+
+  <div class="two-col">
+    <div>
+      <h3>Stakeholders &amp; System Users</h3>
+      <ul>
+        <li><strong>Customers:</strong> Browse categorized catalog, view live stock and verified ratings, place orders, cancel before prep starts, track stage timelines, and rate completed items.</li>
+        <li><strong>Baristas / Counter Staff:</strong> Monitor the active preparation queue, transition order stages (<em>Placed → Preparing → Ready → Completed</em>), settle cash payments, and manage stock.</li>
+        <li><strong>Café Managers / Admins:</strong> Add menu products, oversee refunds/cancellations, enforce role privileges, and inspect revenue &amp; demand analytics.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Engineering Complexity &amp; Performance Needs</h3>
+      <ul>
+        <li><strong>Multi-Entity Integrity:</strong> Atomic coordination across <code>orders</code>, <code>order_items</code>, <code>products</code>, <code>payments</code>, and <code>order_tracking</code> so failed stock checks never leave partial orders.</li>
+        <li><strong>Business Rule Constraints:</strong> Enforcing table numbers for Dine-In, non-negative stock, verified-only reviews (order must be <code>Completed</code>), and automatic stock restoration on cancellation.</li>
+        <li><strong>Query Performance:</strong> Composite B-Tree indexes on <code>orders(current_status, created_at)</code>, <code>order_tracking(order_id, updated_at)</code>, and <code>reviews(product_id)</code> keep live queue and catalog queries fast.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>2. System Design, ER Diagram &amp; 3NF Normalization (EP1)</h2>
+  <p>
+    The database (<code>kafelo_db</code>) models <strong>8 normalized entities</strong>. Many-to-many order-to-product relationships are resolved via
+    <code>order_items</code> (storing historical <code>unit_price</code>), order-to-payment maintains a <code>1:1</code> relation via <code>UNIQUE(order_id)</code>,
+    and <code>order_tracking</code> maintains a full <code>1:N</code> chronological audit log.
+  </p>
+
+  <!-- Crisp Vector ER Diagram -->
+  <div class="er-wrap avoid-break">
+    <svg viewBox="0 0 780 225" width="100%" height="195" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif" font-size="8.2">
+      <defs>
+        <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#6e5a4f"/>
+        </marker>
+      </defs>
+      <!-- Connectors -->
+      <line x1="125" y1="55" x2="215" y2="55" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="160" y="49" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <line x1="335" y1="55" x2="430" y2="55" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="372" y="49" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <line x1="620" y1="55" x2="550" y2="55" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="574" y="49" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <line x1="275" y1="90" x2="275" y2="140" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="281" y="120" fill="#b85d3b" font-weight="700">1 : 1</text>
+
+      <line x1="240" y1="90" x2="115" y2="140" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="150" y="114" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <line x1="490" y1="90" x2="490" y2="140" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="496" y="120" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <line x1="680" y1="90" x2="555" y2="145" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="615" y="116" fill="#b85d3b" font-weight="700">1 : N</text>
+
+      <!-- Entities -->
+      <rect x="10" y="18" width="115" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="10" y="18" width="115" height="19" rx="4" fill="#2c1e16"/>
+      <text x="67" y="31" fill="#fff" text-anchor="middle" font-weight="700">USERS</text>
+      <text x="16" y="49">PK user_id</text><text x="16" y="61">full_name, email (UK)</text><text x="16" y="73">phone (UK), role</text>
+
+      <rect x="215" y="18" width="120" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="215" y="18" width="120" height="19" rx="4" fill="#2c1e16"/>
+      <text x="275" y="31" fill="#fff" text-anchor="middle" font-weight="700">ORDERS</text>
+      <text x="221" y="49">PK order_id, FK customer_id</text><text x="221" y="61">token_number (UK), table</text><text x="221" y="73">current_status, total_amount</text>
+
+      <rect x="430" y="18" width="120" height="84" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="430" y="18" width="120" height="19" rx="4" fill="#2c1e16"/>
+      <text x="490" y="31" fill="#fff" text-anchor="middle" font-weight="700">ORDER_ITEMS</text>
+      <text x="436" y="49">PK order_item_id</text><text x="436" y="61">FK order_id, product_id</text>      <text x="436" y="73">quantity, unit_price</text><text x="436" y="85">stock_tracked</text>
+
+      <rect x="615" y="18" width="155" height="84" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="615" y="18" width="155" height="19" rx="4" fill="#2c1e16"/>
+      <text x="692" y="31" fill="#fff" text-anchor="middle" font-weight="700">PRODUCTS</text>
+      <text x="621" y="49">PK product_id, FK category_id</text><text x="621" y="61">product_name, price_bdt</text>      <text x="621" y="73">stock_qty, track_stock</text><text x="621" y="85">is_available</text>
+
+      <rect x="10" y="140" width="145" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="10" y="140" width="145" height="19" rx="4" fill="#b85d3b"/>
+      <text x="82" y="153" fill="#fff" text-anchor="middle" font-weight="700">ORDER_TRACKING</text>
+      <text x="16" y="171">PK tracking_id</text><text x="16" y="183">FK order_id, updated_by</text><text x="16" y="195">status_stage, note, updated_at</text>
+
+      <rect x="200" y="140" width="150" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="200" y="140" width="150" height="19" rx="4" fill="#b85d3b"/>
+      <text x="275" y="153" fill="#fff" text-anchor="middle" font-weight="700">PAYMENTS</text>
+      <text x="206" y="171">PK payment_id, FK order_id (UK)</text><text x="206" y="183">payment_method, status</text><text x="206" y="195">paid_amount, trx_reference</text>
+
+      <rect x="415" y="140" width="150" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="415" y="140" width="150" height="19" rx="4" fill="#b85d3b"/>
+      <text x="490" y="153" fill="#fff" text-anchor="middle" font-weight="700">REVIEWS</text>
+      <text x="421" y="171">PK review_id</text><text x="421" y="183">FK order_id, product_id, cust_id</text><text x="421" y="195">rating (1-5), comment</text>
+
+      <rect x="615" y="140" width="155" height="72" rx="5" fill="#faf7f2" stroke="#2c1e16" stroke-width="1.3"/>
+      <rect x="615" y="140" width="155" height="19" rx="4" fill="#2c1e16"/>
+      <text x="692" y="153" fill="#fff" text-anchor="middle" font-weight="700">CATEGORIES</text>
+      <text x="621" y="171">PK category_id</text><text x="621" y="183">category_name (UK)</text><text x="621" y="195">description</text>
+      <line x1="692" y1="140" x2="692" y2="90" stroke="#6e5a4f" stroke-width="1.3" marker-end="url(#arrow)"/>
+      <text x="698" y="118" fill="#b85d3b" font-weight="700">1 : N</text>
+    </svg>
+  </div>
+
+  <!-- PAGE 2: NORMALIZATION & DDL -->
+  <div class="page-break"></div>
+  <h3>Normalization Proof (1NF → 2NF → 3NF)</h3>
+  <table>
+    <thead><tr><th>Normal Form</th><th>Rule Verified</th><th>Design Decision in KafePoint</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1NF</strong></td><td>Atomic values, no repeating groups</td><td>Separated multi-item carts into <code>order_items</code> and stage histories into <code>order_tracking</code>.</td></tr>
+      <tr><td><strong>2NF</strong></td><td>No partial dependencies</td><td>Single-column surrogate PKs on all 8 tables; composite business rules enforced via <code>UNIQUE</code> keys.</td></tr>
+      <tr><td><strong>3NF</strong></td><td>No transitive dependencies</td><td>Isolated <code>categories</code> from <code>products</code>, <code>users</code> from <code>orders</code>, and <code>payments</code> from <code>orders</code>. <code>order_items.unit_price</code> is an intentional historical price snapshot.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Core Schema Highlights (Full Scripts in <code>01_schema.sql</code>)</h3>
+  <pre>CREATE TABLE orders (
+    order_id       INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id    INT NOT NULL,
+    token_number   VARCHAR(20) NOT NULL UNIQUE,
+    service_type   ENUM('Dine-In', 'Takeaway') NOT NULL DEFAULT 'Dine-In',
+    table_number   VARCHAR(15) NULL,
+    current_status ENUM('Placed','Preparing','Ready','Completed','Cancelled') NOT NULL DEFAULT 'Placed',
+    total_amount   DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users(user_id),
+    CONSTRAINT chk_orders_table_rule CHECK ((service_type = 'Dine-In' AND table_number IS NOT NULL) OR service_type = 'Takeaway')
+);
+CREATE TABLE reviews (
+    review_id   INT AUTO_INCREMENT PRIMARY KEY,
+    order_id    INT NOT NULL, product_id INT NOT NULL, customer_id INT NOT NULL,
+    rating      TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment     VARCHAR(500) NOT NULL,
+    CONSTRAINT uq_verified_review UNIQUE (order_id, product_id, customer_id)
+);</pre>
+
+  <h2>3. SQL Implementation, Complex Queries &amp; Sample Output (EP1, EP2)</h2>
+  <p>Every table is populated with <strong>20+ realistic Bangladeshi records</strong> (<code>users</code>: 22, <code>categories</code>: 20, <code>products</code>: 24, <code>orders</code>: 25, <code>order_items</code>: 49, <code>payments</code>: 25, <code>order_tracking</code>: 87, <code>reviews</code>: 22). Below are key queries from <code>04_queries_ep4_roles.sql</code> and their outputs.</p>
+
+  <div class="two-col">
+    <div>
+      <h3>Q2 [GROUP BY + HAVING]: Paid Revenue by Method</h3>
+      <pre>SELECT payment_method, COUNT(*) AS total_orders,
+       SUM(paid_amount) AS total_revenue_bdt,
+       ROUND(AVG(paid_amount), 2) AS avg_ticket_bdt
+FROM payments WHERE payment_status = 'Paid'
+GROUP BY payment_method
+HAVING SUM(paid_amount) > 1500.00
+ORDER BY total_revenue_bdt DESC;</pre>
+      <table>
+        <thead><tr><th>payment_method</th><th>orders</th><th>revenue_bdt</th><th>avg_ticket</th></tr></thead>
+        <tbody>
+          <tr><td>bKash</td><td>9</td><td>5,320.00</td><td>591.11</td></tr>
+          <tr><td>Nagad</td><td>5</td><td>3,390.00</td><td>678.00</td></tr>
+          <tr><td>Cash at Counter</td><td>4</td><td>2,610.00</td><td>652.50</td></tr>
+          <tr><td>Card</td><td>3</td><td>2,225.00</td><td>741.67</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Q6 [Nested Subquery]: Above-Avg Spenders</h3>
+      <pre>SELECT u.full_name, SUM(o.total_amount) AS spend_bdt
+FROM users u
+INNER JOIN orders o ON u.user_id = o.customer_id
+WHERE o.current_status = 'Completed'
+GROUP BY u.user_id, u.full_name
+HAVING SUM(o.total_amount) > (
+  SELECT AVG(c_tot) FROM (
+    SELECT SUM(total_amount) AS c_tot FROM orders
+    WHERE current_status = 'Completed' GROUP BY customer_id
+  ) t
+) ORDER BY spend_bdt DESC;</pre>
+      <table>
+        <thead><tr><th>full_name</th><th>lifetime_spend_bdt</th></tr></thead>
+        <tbody>
+          <tr><td>Neela Akter</td><td>1,170.00</td></tr>
+          <tr><td>Wahid Sadik</td><td>1,150.00</td></tr>
+          <tr><td>Maliha Kabir</td><td>1,010.00</td></tr>
+          <tr><td>Arif Mahmud</td><td>930.00</td></tr>
+          <tr><td>Farhan Sadik</td><td>920.00</td></tr>
+          <tr><td>Zayed Hossain</td><td>890.00</td></tr>
+          <tr><td>Sabina Sultana</td><td>775.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PAGE 3: MORE QUERIES + SECTION D AUTOMATION -->
+  <div class="page-break"></div>
+  <div class="two-col">
+    <div>
+      <h3>Q4 [LEFT JOIN]: Empty Category Audit</h3>
+      <pre>SELECT c.category_name, COUNT(p.product_id) AS items
+FROM categories c
+LEFT JOIN products p ON c.category_id = p.category_id
+GROUP BY c.category_id, c.category_name
+ORDER BY items ASC LIMIT 4;</pre>
+      <table>
+        <thead><tr><th>category_name</th><th>items</th></tr></thead>
+        <tbody>
+          <tr><td>Flavored Syrups</td><td>0</td></tr>
+          <tr><td>Bottled Concentrates</td><td>0</td></tr>
+          <tr><td>Seasonal Specials</td><td>0</td></tr>
+          <tr><td>Cold Brew</td><td>2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Q5 [RIGHT JOIN]: Zero-Sale Product Audit</h3>
+      <pre>SELECT p.product_name,
+  COALESCE(SUM(CASE WHEN o.current_status='Completed'
+    THEN oi.quantity ELSE 0 END), 0) AS sold
+FROM order_items oi
+INNER JOIN orders o ON oi.order_id = o.order_id
+RIGHT JOIN products p ON oi.product_id = p.product_id
+GROUP BY p.product_id, p.product_name
+ORDER BY sold ASC LIMIT 3;</pre>
+      <table>
+        <thead><tr><th>product_name</th><th>sold</th></tr></thead>
+        <tbody>
+          <tr><td>Ceramic Pour-Over Dripper</td><td>0</td></tr>
+          <tr><td>Double Espresso</td><td>1</td></tr>
+          <tr><td>Cafe Americano</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>4. Complex System Functions &amp; Automation (Section D)</h2>
+  <p>
+    Critical business logic lives inside the MySQL engine rather than only in application code, guaranteeing consistency even if accessed from MySQL Workbench or multiple clients:
+  </p>
+  <div class="two-col">
+    <div>
+      <h3>Stored Procedure + Transaction (<code>sp_add_order_item</code>)</h3>
+      <pre>CREATE PROCEDURE sp_add_order_item(
+  IN p_order_id INT, IN p_product_id INT, IN p_quantity INT)
+BEGIN
+  DECLARE v_price DECIMAL(10,2); DECLARE v_stock INT;
+  DECLARE v_track_stock TINYINT;
+  SELECT price_bdt, stock_qty, track_stock INTO v_price, v_stock, v_track_stock
+  FROM products WHERE product_id = p_product_id FOR UPDATE;
+  IF v_track_stock = 1 AND v_stock &lt; p_quantity THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient stock.';
+  END IF;
+  INSERT INTO order_items(order_id,product_id,quantity,unit_price,stock_tracked)
+  VALUES (p_order_id, p_product_id, p_quantity, v_price, v_track_stock);
+  IF v_track_stock = 1 THEN
+    UPDATE products SET stock_qty = stock_qty - p_quantity
+    WHERE product_id = p_product_id;
+  END IF;
+  UPDATE orders SET total_amount = total_amount + (v_price*p_quantity)
+  WHERE order_id = p_order_id;
+END;</pre>
+      <p style="font-size:8.6pt;">
+        Wrapped inside <code>START TRANSACTION ... COMMIT/ROLLBACK</code> in <code>sp_place_quick_order</code> and Node.js <code>POST /api/orders</code> so multi-item carts never oversell or leave partial totals.
+      </p>
+    </div>
+    <div>
+      <h3>Automated Triggers &amp; Least-Privilege Roles</h3>
+      <pre>CREATE TRIGGER trg_reviews_before_insert
+BEFORE INSERT ON reviews FOR EACH ROW
+BEGIN
+  DECLARE v_status VARCHAR(20);
+  SELECT current_status INTO v_status FROM orders
+  WHERE order_id = NEW.order_id AND customer_id = NEW.customer_id;
+  IF v_status &lt;&gt; 'Completed' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Order must be Completed first.';
+  END IF;
+END;</pre>
+      <ul>
+        <li><code>trg_orders_after_insert</code> &amp; <code>trg_orders_after_update</code> append stage entries, restore only stock that was deducted, and mark <code>Refunded</code> on cancellation.</li>
+        <li>Views <code>vw_product_catalog_ratings</code> &amp; <code>vw_order_summary</code> simplify catalog &amp; queue reads.</li>
+        <li>Roles <code>kafelo_customer</code>, <code>kafelo_barista</code>, and <code>kafelo_admin</code> separate privileges cleanly.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PAGE 4: EP4 INVESTIGATION & ANALYSIS -->
+  <div class="page-break"></div>
+  <h2>5. Exploratory Investigation &amp; Analysis (EP4)</h2>
+  <p>
+    To address <strong>EP4</strong>, we formulated two empirical business questions over KafePoint’s 18 completed orders (totaling <strong>৳11,995.00</strong> across 22 verified reviews, overall average <strong>4.73★</strong>) using SQL grouping and aggregation queries.
+  </p>
+
+  <h3>Investigative Question 1: Which product categories drive the highest revenue, and do top-selling categories maintain ≥ 4.5★ customer ratings?</h3>
+  <pre>SELECT c.category_name, SUM(oi.quantity) AS units_sold,
+       SUM(oi.quantity * oi.unit_price) AS category_revenue_bdt,
+       ROUND(COALESCE(AVG(r.rating), 0), 2) AS avg_rating,
+       COUNT(DISTINCT r.review_id) AS verified_reviews
+FROM categories c
+INNER JOIN products p ON c.category_id = p.category_id
+INNER JOIN order_items oi ON p.product_id = oi.product_id
+INNER JOIN orders o ON oi.order_id = o.order_id
+LEFT JOIN reviews r ON r.product_id = p.product_id AND r.order_id = o.order_id
+WHERE o.current_status = 'Completed'
+GROUP BY c.category_id, c.category_name
+ORDER BY category_revenue_bdt DESC;</pre>
+
+  <div class="two-col">
+    <table>
+      <thead><tr><th>Category</th><th>Units</th><th>Revenue (৳)</th><th>Avg ★ (N)</th></tr></thead>
+      <tbody>
+        <tr><td>Iced Coffee</td><td>7</td><td>2,070.00</td><td>5.00 (3)</td></tr>
+        <tr><td>Cakes &amp; Brownies</td><td>6</td><td>1,540.00</td><td>5.00 (3)</td></tr>
+        <tr><td>Cold Brew</td><td>4</td><td>1,075.00</td><td>5.00 (1)</td></tr>
+        <tr><td>Croissants &amp; Danishes</td><td>5</td><td>1,060.00</td><td>4.33 (3)</td></tr>
+        <tr><td>Desi Cha &amp; Chai</td><td>6</td><td>760.00</td><td>5.00 (2)</td></tr>
+        <tr><td>Roasted Beans 250g</td><td>1</td><td>750.00</td><td>5.00 (1)</td></tr>
+        <tr><td>Frappes / Sandwiches / Puffs</td><td>8</td><td>1,920.00</td><td>4.33 (3)</td></tr>
+        <tr><td>Hot Espresso &amp; Filter/Tea</td><td>11</td><td>2,820.00</td><td>4.60 (6)</td></tr>
+      </tbody>
+    </table>
+    <div style="border:1px solid #d4c8ba; border-radius:6px; padding:8px; background:#faf7f2;">
+      <div class="sans" style="font-size:8.5pt; font-weight:700; margin-bottom:5px;">Top 6 Categories by Completed Revenue (৳)</div>
+      <div class="bar-row"><span class="bar-label">Iced Coffee</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">৳2,070 (5.0★)</span></div>
+      <div class="bar-row"><span class="bar-label">Cakes &amp; Brownies</span><div class="bar-track"><div class="bar-fill" style="width:74%"></div></div><span class="bar-val">৳1,540 (5.0★)</span></div>
+      <div class="bar-row"><span class="bar-label">Cold Brew</span><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><span class="bar-val">৳1,075 (5.0★)</span></div>
+      <div class="bar-row"><span class="bar-label">Croissants &amp; Danishes</span><div class="bar-track"><div class="bar-fill" style="width:51%"></div></div><span class="bar-val">৳1,060 (4.3★)</span></div>
+      <div class="bar-row"><span class="bar-label">Desi Cha &amp; Chai</span><div class="bar-track"><div class="bar-fill" style="width:37%"></div></div><span class="bar-val">৳760 (5.0★)</span></div>
+      <div class="bar-row"><span class="bar-label">Roasted Beans 250g</span><div class="bar-track"><div class="bar-fill" style="width:36%"></div></div><span class="bar-val">৳750 (5.0★)</span></div>
+      <p style="font-size:8.2pt; margin:6px 0 0;">
+        <strong>Finding:</strong> Cold drinks &amp; dessert pairings (<em>Iced Coffee + Cakes</em>) generate 30.1% of total revenue with perfect 5.00★ satisfaction, while packaged items like <em>Cookies &amp; Biscotti</em> (3 units) and <em>Tea Tins</em> (1 unit) received 0 reviews—indicating an opportunity to prompt feedback on take-home SKUs.
+      </p>
+    </div>
+  </div>
+
+  <h3>Investigative Question 2: How do order volume and average ticket size vary across service types and café hours?</h3>
+  <pre>SELECT CASE
+         WHEN HOUR(created_at) BETWEEN 8 AND 11 THEN 'Morning (08:00-11:59)'
+         WHEN HOUR(created_at) BETWEEN 12 AND 16 THEN 'Afternoon (12:00-16:59)'
+         ELSE 'Evening Adda (17:00-23:59)'
+       END AS time_window,
+       service_type, COUNT(*) AS completed_orders,
+       SUM(total_amount) AS total_revenue_bdt,
+       ROUND(AVG(total_amount), 2) AS avg_order_value_bdt
+FROM orders WHERE current_status = 'Completed'
+GROUP BY time_window, service_type;</pre>
+
+  <table>
+    <thead><tr><th>Time Window</th><th>Service Type</th><th>Completed Orders</th><th>Total Revenue (৳)</th><th>Avg Ticket (৳)</th></tr></thead>
+    <tbody>
+      <tr><td>Morning (08:00–11:59)</td><td>Dine-In</td><td>3</td><td>1,450.00</td><td>483.33</td></tr>
+      <tr><td>Morning (08:00–11:59)</td><td>Takeaway</td><td>2</td><td>960.00</td><td>480.00</td></tr>
+      <tr><td>Afternoon (12:00–16:59)</td><td>Dine-In</td><td>4</td><td>2,610.00</td><td>652.50</td></tr>
+      <tr><td>Afternoon (12:00–16:59)</td><td>Takeaway</td><td>1</td><td>1,010.00</td><td>1,010.00</td></tr>
+      <tr><td><strong>Evening Adda (17:00–23:59)</strong></td><td><strong>Dine-In</strong></td><td><strong>6</strong></td><td><strong>4,530.00</strong></td><td><strong>755.00</strong></td></tr>
+      <tr><td>Evening Adda (17:00–23:59)</td><td>Takeaway</td><td>2</td><td>1,435.00</td><td>717.50</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Interpretation:</strong> <strong>Evening Adda (17:00–23:59)</strong> produces the highest traffic (8 of 18 completed orders; 49.7% of revenue) and the highest Dine-In average spend (<strong>৳755.00</strong> vs. ৳483.33 in the morning) as groups combine drinks with snacks. Staffing two baristas during evening hours directly protects queue turnaround.
+  </p>
+
+  <!-- PAGE 5: WEB INTERFACE & EP REFLECTION -->
+  <div class="page-break"></div>
+  <h2>6. Minimal Web Application &amp; Reflection on Engineering Attributes</h2>
+  <p>
+    To validate the database end-to-end, we built a simplified <strong>Node.js + Express + <code>mysql2</code></strong> web application featuring three practical views:
+    (1) <strong>Menu &amp; Checkout</strong> (category filtering, stock display, Dine-In Table # / Counter Takeaway, bKash/Nagad/Card/Cash),
+    (2) <strong>Live Order Tracker &amp; Verified Reviews</strong> (chronological <code>order_tracking</code> timeline + post-completion rating form), and
+    (3) <strong>Barista Queue &amp; EP4 Insights</strong> (1-click stage transitions, stock updates, and live SQL analytics).
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:14%;">Attribute</th>
+        <th style="width:34%;">Guideline Goal</th>
+        <th>How KafePoint Addressed It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>EP1</strong><br/><span style="font-size:7.8pt;">Engineering Fundamentals</span></td>
+        <td>Apply ER modeling, normalization (1NF–3NF), constraints, and optimized SQL queries.</td>
+        <td>Designed an 8-table 3NF schema with explicit PK/FK/UNIQUE/CHECK constraints, composite indexes, 2 views, and 10+ multi-table <code>JOIN</code>, <code>GROUP BY</code>, and nested subquery reports.</td>
+      </tr>
+      <tr>
+        <td><strong>EP2</strong><br/><span style="font-size:7.8pt;">Problem Analysis</span></td>
+        <td>Define a real-world problem, identify stakeholders, constraints, and bottlenecks.</td>
+        <td>Analyzed local Bangladeshi café counter bottlenecks, mapped Customer/Barista/Admin roles, and resolved overselling and fake-review risks via transactions and triggers.</td>
+      </tr>
+      <tr>
+        <td><strong>EP3 / Sec. D</strong><br/><span style="font-size:7.8pt;">Complex Functions</span></td>
+        <td>Implement business logic in triggers, procedures, transactions, and roles.</td>
+        <td>Built <code>sp_add_order_item</code> / <code>sp_place_quick_order</code> with <code>FOR UPDATE</code> locking and rollback, 3 automated triggers for tracking/stock/reviews, and 3 database roles.</td>
+      </tr>
+      <tr>
+        <td><strong>EP4</strong><br/><span style="font-size:7.8pt;">Investigation &amp; Analysis</span></td>
+        <td>Investigate real-world questions using grouping, pattern analysis, and interpretation.</td>
+        <td>Executed two investigative SQL studies on revenue-vs-rating and time-of-day demand, proving Evening Adda dominance (৳5,965 combined) and high cold-beverage satisfaction (5.00★).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Conclusion &amp; Future Scalability</h3>
+  <p>
+    KafePoint demonstrates that an intentionally minimal, well-normalized relational database can power a complete, practical café e-commerce, tracking, and review workflow without unnecessary complexity. Because the schema cleanly isolates entities, scaling KafePoint into a multi-café SaaS platform later requires only adding a <code>cafes</code> table and linking <code>products</code> and <code>orders</code> via <code>cafe_id</code>.
+  </p>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel/
+*.log
+Project Guidelines-I_2.docx (1) - MOHAMMED SAMI KHAN.pdf

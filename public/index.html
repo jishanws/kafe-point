@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChaGunjan menu | KafePoint</title>
+  <meta name="description" content="Browse ChaGunjan's menu, place a café order, and track it with KafePoint." />
+  <link rel="canonical" href="/cafes/chagunjan" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <h1 id="brandTitle">KafePoint</h1>
+    </div>
+
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab-btn active" data-tab="menuTab">Menu</button>
+      <button class="tab-btn" data-tab="trackTab">My orders</button>
+      <button class="tab-btn" data-tab="staffTab">Staff</button>
+    </nav>
+
+    <div class="auth-bar" id="authBar"></div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Simple Login / Register Modal -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="authModalTitle">Sign In to KafePoint</h2>
+        <button id="closeAuthModal" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div class="demo-row" id="demoButtons"></div>
+      <form id="authForm">
+        <div id="registerFields" class="hidden">
+          <label>Full Name <input type="text" id="authName" placeholder="Your name" /></label>
+          <label>Phone <input type="text" id="authPhone" placeholder="01XXXXXXXXX" /></label>
+        </div>
+        <label>Email <input type="email" id="authEmail" required autocomplete="email" placeholder="you@example.com" /></label>
+        <label>Password <input type="password" id="authPassword" required autocomplete="current-password" placeholder="Enter your password" /></label>
+        <button type="submit" class="primary-btn full-width" id="authSubmitBtn">Sign In</button>
+      </form>
+      <p class="muted-link">
+        <span id="authSwitchText">New at the café?</span>
+        <button type="button" class="text-btn" id="toggleAuthMode">Create customer account</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- Product Reviews Modal -->
+  <div id="reviewsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="reviewsModalTitle">Verified Reviews</h2>
+        <button id="closeReviewsModal" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div id="reviewsModalBody" class="reviews-list"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- TAB 1: MENU & CHECKOUT -->
+    <section id="menuTab" class="tab-panel active">
+      <section class="menu-intro" aria-label="Selected café">
+        <span class="intro-kicker">Ordering from</span>
+        <span class="menu-intro-divider" aria-hidden="true"></span>
+        <strong class="selected-cafe-name" data-cafe-name></strong>
+      </section>
+      <div class="menu-layout">
+        <div>
+          <div class="section-head">
+            <h2>Menu</h2>
+            <div id="categoryChips" class="chips"></div>
+          </div>
+          <div id="productGrid" class="product-grid"></div>
+        </div>
+
+        <aside class="cart-card">
+          <h3>Your order</h3>
+          <p id="orderUnavailableNote" class="empty-note hidden">Switch to a customer account to place an order.</p>
+          <div id="cartItems" class="cart-items">
+            <p class="empty-note">Tap any drink or snack to start an order.</p>
+          </div>
+          <div class="cart-total-row">
+            <span>Total</span>
+            <strong id="cartTotal">৳0.00</strong>
+          </div>
+
+          <form id="checkoutForm" class="checkout-form">
+            <label>
+              Service Type
+              <select id="serviceType">
+                <option value="Dine-In">Dine-In (Table)</option>
+                <option value="Takeaway">Counter Takeaway</option>
+              </select>
+            </label>
+            <label id="tableWrap">
+              Table Number
+              <input type="text" id="tableNumber" value="T-01" placeholder="e.g., T-04" />
+            </label>
+            <label>
+              Payment Method
+              <select id="paymentMethod">
+                <option value="bKash">bKash</option>
+                <option value="Nagad">Nagad</option>
+                <option value="Card">Card</option>
+                <option value="Cash at Counter">Cash at Counter</option>
+              </select>
+            </label>
+            <label id="trxWrap">
+              Trx Reference (bKash / Nagad / Card)
+              <input type="text" id="trxReference" placeholder="e.g., BKX-550120" />
+            </label>
+            <label>
+              Sugar for drinks
+              <select id="sugarPreference">
+                <option value="With sugar">With sugar</option>
+                <option value="Without sugar">Without sugar</option>
+              </select>
+              <small class="empty-note">Applies to all drinks in this order.</small>
+            </label>
+            <label>
+              Special Note (Optional)
+              <input type="text" id="specialNote" maxlength="220" placeholder="Any other request..." />
+            </label>
+            <button type="submit" class="primary-btn full-width">Place Order</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE ORDER TRACKER & VERIFIED REVIEWS -->
+    <section id="trackTab" class="tab-panel">
+      <div class="track-layout">
+        <div class="card">
+          <div class="section-head">
+            <h2>My Orders</h2>
+            <button id="refreshOrdersBtn" class="ghost-btn" type="button">Refresh</button>
+          </div>
+          <div id="myOrdersList" class="order-list"></div>
+        </div>
+
+        <div class="card" id="orderDetailCard">
+          <p class="empty-note">Select an order on the left to view live prep stages and leave verified reviews.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BARISTA QUEUE, STOCK & EP4 SQL INSIGHTS -->
+    <section id="staffTab" class="tab-panel">
+      <div id="staffGuard" class="card hidden"></div>
+      <div id="staffContent" class="hidden">
+        <header class="staff-identity">
+          <p>Staff workspace</p>
+          <h2 data-cafe-name></h2>
+        </header>
+        <nav class="staff-subnav" aria-label="Staff workspace">
+          <button type="button" class="staff-nav-btn active" data-staff-view="orders" aria-controls="staffOrdersView" aria-pressed="true">Orders</button>
+          <button type="button" class="staff-nav-btn" data-staff-view="menu" aria-controls="staffMenuView" aria-pressed="false">Menu &amp; inventory</button>
+          <button type="button" class="staff-nav-btn" data-staff-view="insights" aria-controls="staffInsightsView" aria-pressed="false">Insights</button>
+        </nav>
+
+        <section class="staff-view active" id="staffOrdersView">
+          <div class="card">
+            <div class="section-head">
+              <h2>Order queue</h2>
+              <button id="refreshStaffBtn" class="ghost-btn" type="button">Refresh</button>
+            </div>
+            <div id="baristaQueue" class="queue-list"></div>
+          </div>
+        </section>
+
+        <section class="staff-view" id="staffMenuView">
+          <div class="card">
+            <h2>Menu products</h2>
+            <div id="stockTableWrap" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <section class="staff-view" id="staffInsightsView">
+          <div class="card analytics-card">
+            <div class="section-head">
+              <h2>Café insights</h2>
+              <button id="refreshAnalyticsBtn" class="ghost-btn" type="button">Refresh insights</button>
+            </div>
+            <div id="kpiRow" class="kpi-row"></div>
+            <div class="analytics-grid">
+              <div>
+                <h3>Sales by category</h3>
+                <div id="catAnalyticsWrap" class="table-wrap"></div>
+              </div>
+              <div>
+                <h3>Orders by time and service</h3>
+                <div id="timeAnalyticsWrap" class="table-wrap"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
