@@ -18,7 +18,7 @@ Use this quick guide before your Viva so every team member can explain the schem
 2. Use **Switch** to sign in as **ChaGunjan**. The active order queue opens automatically. Click **Confirm & Start Preparing**, then **Mark Delivered**. The API only permits the next stage, and the tracking trigger records each change.
 3. Use **Switch** to return to the same customer. Their order and review form open automatically after delivery. Choose a star rating, write a comment, and post it. The database trigger verifies that the customer bought that item and the order is complete; the product rating updates on the menu.
 
-The customer menu deliberately shows six demo items in three categories. The larger seeded catalog stays in the database for the assignment's data-volume and query requirements.
+The customer menu deliberately shows nine selected products in three categories. The larger seeded catalog stays in the database for the assignment's data-volume and query requirements. For an explanation of every SQL file and its main statements, see [`DATABASE_GUIDE.md`](DATABASE_GUIDE.md).
 
 1. **Why store `unit_price` in `order_items` if `price_bdt` is already in `products`?**
    - If the café raises the price of *Iced Spanish Latte* from `৳290` to `৳320` next month, historical invoices must still show `৳290`. So `unit_price` captures the price at checkout time.

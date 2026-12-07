@@ -24,6 +24,7 @@ kafelo/
 │   └── screenshots/                      # Live menu and EP4 analytics screenshots
 ├── docs/
 │   ├── ER_AND_NORMALIZATION.md           # ER diagram, cardinalities & 1NF -> 3NF proof
+│   ├── DATABASE_GUIDE.md                 # Plain-language explanation of each SQL file and block
 │   ├── VIVA_GUIDE.md                     # Line-by-line code & SQL explanation for Viva
 │   └── REPORT.html                       # Print-ready HTML source for the PDF report
 ├── public/
@@ -40,6 +41,10 @@ kafelo/
 ---
 
 ## Quick Start (Local Run)
+
+For a plain-language explanation of the tables and SQL behavior, see
+[`docs/DATABASE_GUIDE.md`](docs/DATABASE_GUIDE.md). It explains the SQL blocks
+without changing their behavior or sample data.
 
 ### 1. Load the Database in MySQL 8.0 / MySQL Workbench
 1. Open **MySQL Workbench** and connect to your local MySQL 8.0+ server.
