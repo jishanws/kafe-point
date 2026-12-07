@@ -66,17 +66,18 @@ function formatBDT(val) {
   return `৳${Number(val || 0).toFixed(2)}`;
 }
 
+function getDhakaDate(date) {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+}
+
 function formatDate(dt) {
   return new Date(dt).toLocaleString('en-BD', {
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    timeZone: 'Asia/Dhaka', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
   });
 }
 
 function isSameLocalDay(value, refDate) {
-  const d = new Date(value);
-  return d.getFullYear() === refDate.getFullYear()
-    && d.getMonth() === refDate.getMonth()
-    && d.getDate() === refDate.getDate();
+  return getDhakaDate(new Date(value)) === getDhakaDate(refDate);
 }
 
 function displayStatus(status) {
