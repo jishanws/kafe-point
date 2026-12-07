@@ -145,7 +145,7 @@
 
   <h2>2. System Design, ER Diagram &amp; 3NF Normalization (EP1)</h2>
   <p>
-    The database (<code>kafelo_db</code>) models <strong>8 normalized entities</strong>. Many-to-many order-to-product relationships are resolved via
+    The database (<code>kafepoint_db</code>) models <strong>8 normalized entities</strong>. Many-to-many order-to-product relationships are resolved via
     <code>order_items</code> (storing historical <code>unit_price</code>), order-to-payment maintains a <code>1:1</code> relation via <code>UNIQUE(order_id)</code>,
     and <code>order_tracking</code> maintains a full <code>1:N</code> chronological audit log.
   </p>
@@ -349,27 +349,25 @@ ORDER BY sold ASC LIMIT 3;</pre>
     </div>
   </div>
 
-  <h2>4. Simple Order Logic</h2>
+  <h2>4. Required Database Features</h2>
   <p>
-    The website uses ordinary SQL statements for order placement, status changes, and reviews. The API writes each change directly, so the steps can be followed in one place.
+    The app keeps its main order steps in direct SQL. Three small database objects demonstrate the required view, trigger, and stored procedure.
   </p>
   <div class="two-col">
     <div>
-      <h3>Placing an Order</h3>
-      <ol>
-        <li>Insert a row into <code>orders</code>.</li>
-        <li>Insert each product into <code>order_items</code>.</li>
-        <li>Save payment details and the first tracking row.</li>
-        <li>Commit the transaction if all steps succeed.</li>
-      </ol>
+      <h3>View: <code>vw_order_summary</code></h3>
+      <pre>SELECT order and customer details
+FROM orders JOIN users
+LEFT JOIN payments;</pre>
+      <p>The view puts order, customer, and payment details into one result.</p>
+      <h3>Transaction</h3>
+      <p>The API saves the order, its items, payment, and first tracking row together.</p>
     </div>
     <div>
-      <h3>Updating an Order or Review</h3>
-      <ol>
-        <li>Update <code>orders.current_status</code> and add a tracking row.</li>
-        <li>On cancellation, restore tracked stock and refund a paid payment.</li>
-        <li>Before saving a review, check the customer, order status, and product.</li>
-      </ol>
+      <h3>Trigger: <code>trg_check_review</code></h3>
+      <p>Before saving a review, it checks that the order is completed, belongs to the customer, and contains the product.</p>
+      <h3>Procedure: <code>sp_add_order_item</code></h3>
+      <p>It checks the product and quantity, saves the item, updates tracked stock, and adds the item price to the order total.</p>
     </div>
   </div>
 
@@ -471,7 +469,7 @@ GROUP BY time_window, service_type;</pre>
       <tr>
         <td><strong>EP1</strong><br/><span style="font-size:7.8pt;">Engineering Fundamentals</span></td>
         <td>Apply ER modeling, normalization (1NF–3NF), constraints, and optimized SQL queries.</td>
-        <td>Designed an 8-table 3NF schema with PK/FK/UNIQUE/CHECK constraints and <code>JOIN</code>, <code>GROUP BY</code>, and subquery reports.</td>
+        <td>Designed an 8-table 3NF schema with PK/FK/UNIQUE/CHECK constraints, one view, and <code>JOIN</code>, <code>GROUP BY</code>, and subquery reports.</td>
       </tr>
       <tr>
         <td><strong>EP2</strong><br/><span style="font-size:7.8pt;">Problem Analysis</span></td>
@@ -480,8 +478,8 @@ GROUP BY time_window, service_type;</pre>
       </tr>
       <tr>
         <td><strong>EP3 / Sec. D</strong><br/><span style="font-size:7.8pt;">Complex Functions</span></td>
-        <td>Use direct SQL statements and transactions to handle café orders.</td>
-        <td>Used transactions and direct SQL statements for orders, tracking, stock, payments, and review checks.</td>
+        <td>Use business logic in triggers or procedures and keep data consistent with constraints and transactions.</td>
+        <td>Used one review trigger, one order-item procedure, table constraints, and a transaction for checkout.</td>
       </tr>
       <tr>
         <td><strong>EP4</strong><br/><span style="font-size:7.8pt;">Investigation &amp; Analysis</span></td>

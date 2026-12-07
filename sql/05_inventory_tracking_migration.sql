@@ -1,4 +1,4 @@
-USE kafelo_db;
+USE kafepoint_db;
 
 ALTER TABLE products
     ADD COLUMN track_stock TINYINT(1) NOT NULL DEFAULT 1 AFTER stock_qty,

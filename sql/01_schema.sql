@@ -1,9 +1,9 @@
-DROP DATABASE IF EXISTS kafelo_db;
-CREATE DATABASE kafelo_db
+DROP DATABASE IF EXISTS kafepoint_db;
+CREATE DATABASE kafepoint_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE kafelo_db;
+USE kafepoint_db;
 
 CREATE TABLE users (
     user_id     INT AUTO_INCREMENT PRIMARY KEY,

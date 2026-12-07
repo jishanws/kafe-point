@@ -1,9 +1,9 @@
-DROP DATABASE IF EXISTS kafelo_db;
-CREATE DATABASE kafelo_db
+DROP DATABASE IF EXISTS kafepoint_db;
+CREATE DATABASE kafepoint_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE kafelo_db;
+USE kafepoint_db;
 
 CREATE TABLE users (
     user_id     INT AUTO_INCREMENT PRIMARY KEY,
@@ -147,31 +147,31 @@ CREATE TABLE reviews (
     CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 );
 
-USE kafelo_db;
+USE kafepoint_db;
 
 INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
-(1,  'Wahid Sadik',       'wahid@kafelo.bd',     '01711000101', 'pass123', 'customer'),
-(2,  'Neela Akter',       'neela@kafelo.bd',     '01711000102', 'pass123', 'customer'),
-(3,  'Tulshi Das Ghosh',  'tulshi@kafelo.bd',    '01711000103', 'pass123', 'customer'),
-(4,  'Riyajul Jannat',    'riyajul@kafelo.bd',   '01711000104', 'pass123', 'customer'),
-(5,  'Nafis Rahman',      'nafis@kafelo.bd',     '01711000105', 'pass123', 'customer'),
-(6,  'Samira Chowdhury',  'samira@kafelo.bd',    '01711000106', 'pass123', 'customer'),
-(7,  'Rafiq Islam',       'rafiq@kafelo.bd',     '01711000107', 'pass123', 'customer'),
-(8,  'Maliha Kabir',      'maliha@kafelo.bd',    '01711000108', 'pass123', 'customer'),
-(9,  'Zayed Hossain',     'zayed@kafelo.bd',     '01711000109', 'pass123', 'customer'),
-(10, 'Tasnim Akter',      'tasnim@kafelo.bd',    '01711000110', 'pass123', 'customer'),
-(11, 'Arif Mahmud',       'arif@kafelo.bd',      '01711000111', 'pass123', 'customer'),
-(12, 'Sabina Sultana',    'sabina@kafelo.bd',    '01711000112', 'pass123', 'customer'),
-(13, 'Farhan Sadik',      'farhan@kafelo.bd',    '01711000113', 'pass123', 'customer'),
-(14, 'Anika Tabassum',    'anika@kafelo.bd',     '01711000114', 'pass123', 'customer'),
-(15, 'Mehedi Hasan',      'mehedi@kafelo.bd',    '01711000115', 'pass123', 'customer'),
-(16, 'Ritu Barua',        'ritu@kafelo.bd',      '01711000116', 'pass123', 'customer'),
-(17, 'Kamrul Hasan',      'kamrul@kafelo.bd',    '01811000201', 'barista123', 'barista'),
-(18, 'Nishat Tasnim',     'nishat@kafelo.bd',    '01811000202', 'barista123', 'barista'),
-(19, 'Shakib Alom',       'shakib@kafelo.bd',    '01811000203', 'barista123', 'barista'),
-(20, 'Sumaiya Afrin',     'sumaiya@kafelo.bd',   '01811000204', 'barista123', 'barista'),
-(21, 'ChaGunjan',         'admin@kafelo.bd',     '01911000301', 'admin123', 'admin'),
-(22, 'Samiul Haque',      'manager@kafelo.bd',   '01911000302', 'admin123', 'admin');
+(1,  'Wahid Sadik',       'wahid@kafepoint.bd',     '01711000101', 'pass123', 'customer'),
+(2,  'Neela Akter',       'neela@kafepoint.bd',     '01711000102', 'pass123', 'customer'),
+(3,  'Tulshi Das Ghosh',  'tulshi@kafepoint.bd',    '01711000103', 'pass123', 'customer'),
+(4,  'Riyajul Jannat',    'riyajul@kafepoint.bd',   '01711000104', 'pass123', 'customer'),
+(5,  'Nafis Rahman',      'nafis@kafepoint.bd',     '01711000105', 'pass123', 'customer'),
+(6,  'Samira Chowdhury',  'samira@kafepoint.bd',    '01711000106', 'pass123', 'customer'),
+(7,  'Rafiq Islam',       'rafiq@kafepoint.bd',     '01711000107', 'pass123', 'customer'),
+(8,  'Maliha Kabir',      'maliha@kafepoint.bd',    '01711000108', 'pass123', 'customer'),
+(9,  'Zayed Hossain',     'zayed@kafepoint.bd',     '01711000109', 'pass123', 'customer'),
+(10, 'Tasnim Akter',      'tasnim@kafepoint.bd',    '01711000110', 'pass123', 'customer'),
+(11, 'Arif Mahmud',       'arif@kafepoint.bd',      '01711000111', 'pass123', 'customer'),
+(12, 'Sabina Sultana',    'sabina@kafepoint.bd',    '01711000112', 'pass123', 'customer'),
+(13, 'Farhan Sadik',      'farhan@kafepoint.bd',    '01711000113', 'pass123', 'customer'),
+(14, 'Anika Tabassum',    'anika@kafepoint.bd',     '01711000114', 'pass123', 'customer'),
+(15, 'Mehedi Hasan',      'mehedi@kafepoint.bd',    '01711000115', 'pass123', 'customer'),
+(16, 'Ritu Barua',        'ritu@kafepoint.bd',      '01711000116', 'pass123', 'customer'),
+(17, 'Kamrul Hasan',      'kamrul@kafepoint.bd',    '01811000201', 'barista123', 'barista'),
+(18, 'Nishat Tasnim',     'nishat@kafepoint.bd',    '01811000202', 'barista123', 'barista'),
+(19, 'Shakib Alom',       'shakib@kafepoint.bd',    '01811000203', 'barista123', 'barista'),
+(20, 'Sumaiya Afrin',     'sumaiya@kafepoint.bd',   '01811000204', 'barista123', 'barista'),
+(21, 'ChaGunjan',         'admin@kafepoint.bd',     '01911000301', 'admin123', 'admin'),
+(22, 'Samiul Haque',      'manager@kafepoint.bd',   '01911000302', 'admin123', 'admin');
 
 INSERT INTO categories (category_id, category_name, description) VALUES
 (1,  'Hot Espresso',         'Classic espresso-based hot coffee drinks'),
@@ -425,7 +425,90 @@ INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created
 (15, 12, 2,  5, 'Hazelnut Oat Latte is great for dairy-free coffee lovers.',            '2026-12-04 19:50:00'),
 (17, 13, 15, 5, 'Clean citrus notes in the Bandarban V60 pour over.',                   '2026-12-04 20:40:00');
 
-USE kafelo_db;
+USE kafepoint_db;
+
+DROP VIEW IF EXISTS vw_order_summary;
+CREATE VIEW vw_order_summary AS
+SELECT o.order_id, o.token_number, o.customer_id, u.full_name AS customer_name,
+       o.service_type, o.table_number, o.current_status, o.total_amount,
+       o.special_note, o.created_at, p.payment_method, p.payment_status
+FROM orders o
+INNER JOIN users u ON o.customer_id = u.user_id
+LEFT JOIN payments p ON o.order_id = p.order_id;
+
+DELIMITER $$
+
+DROP TRIGGER IF EXISTS trg_check_review$$
+CREATE TRIGGER trg_check_review
+BEFORE INSERT ON reviews
+FOR EACH ROW
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM orders o
+        INNER JOIN order_items i ON o.order_id = i.order_id
+        WHERE o.order_id = NEW.order_id
+          AND o.customer_id = NEW.customer_id
+          AND o.current_status = 'Completed'
+          AND i.product_id = NEW.product_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Review must match a completed order and product.';
+    END IF;
+END$$
+
+DROP PROCEDURE IF EXISTS sp_add_order_item$$
+CREATE PROCEDURE sp_add_order_item(
+    IN p_order_id INT,
+    IN p_product_id INT,
+    IN p_quantity INT
+)
+BEGIN
+    DECLARE v_price DECIMAL(10, 2);
+    DECLARE v_stock INT;
+    DECLARE v_track_stock TINYINT;
+    DECLARE v_available TINYINT;
+
+    IF p_quantity <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Quantity must be greater than zero.';
+    END IF;
+
+    SELECT price_bdt, stock_qty, track_stock, is_available
+    INTO v_price, v_stock, v_track_stock, v_available
+    FROM products
+    WHERE product_id = p_product_id;
+
+    IF v_price IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Product not found.';
+    END IF;
+    IF v_available = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Product is unavailable.';
+    END IF;
+    IF v_track_stock = 1 AND v_stock < p_quantity THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Not enough stock.';
+    END IF;
+
+    INSERT INTO order_items (order_id, product_id, quantity, unit_price, stock_tracked)
+    VALUES (p_order_id, p_product_id, p_quantity, v_price, v_track_stock);
+
+    IF v_track_stock = 1 THEN
+        UPDATE products
+        SET stock_qty = stock_qty - p_quantity
+        WHERE product_id = p_product_id;
+    END IF;
+
+    UPDATE orders
+    SET total_amount = total_amount + (v_price * p_quantity)
+    WHERE order_id = p_order_id;
+END$$
+
+DELIMITER ;
+
+USE kafepoint_db;
 
 SELECT 'users'          AS table_name, COUNT(*) AS row_count FROM users
 UNION ALL SELECT 'categories',     COUNT(*) FROM categories
@@ -539,13 +622,11 @@ HAVING COUNT(r.review_id) > 0
 ORDER BY avg_rating DESC, review_count DESC
 LIMIT 10;
 
-SELECT o.token_number, u.full_name AS customer_name, o.service_type,
-       o.table_number, o.current_status, o.total_amount, pay.payment_status
-FROM orders o
-INNER JOIN users u ON o.customer_id = u.user_id
-LEFT JOIN payments pay ON o.order_id = pay.order_id
-WHERE o.current_status IN ('Placed', 'Preparing', 'Ready')
-ORDER BY o.created_at ASC;
+SELECT token_number, customer_name, service_type, table_number,
+       current_status, total_amount, payment_status
+FROM vw_order_summary
+WHERE current_status IN ('Placed', 'Preparing', 'Ready')
+ORDER BY created_at ASC;
 
 SELECT
     o.token_number,
@@ -567,10 +648,7 @@ START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
 VALUES (1, 'KFL-TEST-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Transaction rollback demo');
 SET @demo_order_id = LAST_INSERT_ID();
-INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-SELECT @demo_order_id, product_id, 1, price_bdt FROM products WHERE product_id = 1;
-UPDATE orders SET total_amount = (SELECT unit_price FROM order_items WHERE order_id = @demo_order_id)
-WHERE order_id = @demo_order_id;
+CALL sp_add_order_item(@demo_order_id, 1, 1);
 SELECT * FROM orders WHERE order_id = @demo_order_id;
 ROLLBACK;
 

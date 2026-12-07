@@ -46,5 +46,9 @@ rolls them back if a step fails.
 
 **Where is the order logic?**
 
-In `server.js`, using regular `SELECT`, `INSERT`, and `UPDATE` statements. The
-database setup has no views, triggers, or stored procedures.
+Most app actions are in `server.js`, using regular `SELECT`, `INSERT`, and
+`UPDATE` statements. The database also includes three small course examples:
+
+- `vw_order_summary` joins orders with their customer and payment.
+- `trg_check_review` checks that a review is for the customer's completed order.
+- `sp_add_order_item` saves one item and adds its price to the order total.

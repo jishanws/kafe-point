@@ -20,7 +20,7 @@ if (!SESSION_SECRET) {
 }
 
 const scrypt = promisify(crypto.scrypt);
-const COOKIE_NAME = 'kafelo_uid';
+const COOKIE_NAME = 'kafepoint_uid';
 const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 app.use(express.json({ limit: '32kb' }));
