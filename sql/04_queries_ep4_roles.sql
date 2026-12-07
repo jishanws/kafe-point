@@ -2,15 +2,12 @@
 -- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
 -- File:    04_queries_ep4_roles.sql
 -- Purpose: 12+ Required SQL Queries, EP4 Investigation Queries & DB Roles
--- Guide: Each query comment states the question; SELECT returns columns,
---        FROM chooses tables, JOIN combines related rows, and WHERE filters.
 -- ============================================================================
 
 USE kafelo_db;
 
 -- ----------------------------------------------------------------------------
 -- VERIFICATION: Confirm >= 20 records exist in EVERY table
--- UNION ALL stacks the eight row counts into one result.
 -- ----------------------------------------------------------------------------
 SELECT 'users'          AS table_name, COUNT(*) AS row_count FROM users
 UNION ALL SELECT 'categories',     COUNT(*) FROM categories
@@ -164,7 +161,6 @@ ORDER BY total_minutes DESC;
 
 -- Q10 [TRANSACTION + STORED PROCEDURE Demo - Safe Rollback Example]:
 -- Demonstrates transaction atomicity when placing an order and rolling back for test
--- ROLLBACK below intentionally removes this test order and restores its stock.
 START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
 VALUES (1, 'KFL-TEST-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Transaction rollback demo');

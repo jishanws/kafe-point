@@ -3,8 +3,7 @@
 -- Course:  DBMS Lab Mini Project (Group 2: E-Commerce Order Tracking & Review)
 -- File:    01_schema.sql
 -- Target:  MySQL 8.0+ (Compatible with MySQL Workbench)
--- Purpose: Rebuild the database tables and their data-integrity rules.
--- Warning: This file drops kafelo_db and deletes its existing data.
+-- Notes:   Normalized to 3NF with PK, FK, UNIQUE, CHECK, NOT NULL, and INDEXES
 -- ============================================================================
 
 DROP DATABASE IF EXISTS kafelo_db;
@@ -15,48 +14,46 @@ CREATE DATABASE kafelo_db
 USE kafelo_db;
 
 -- ----------------------------------------------------------------------------
--- 1. USERS: One row per customer or staff account.
+-- 1. USERS: Customers, Baristas, and Cafe Admins
 -- ----------------------------------------------------------------------------
 CREATE TABLE users (
-    user_id     INT AUTO_INCREMENT PRIMARY KEY, -- Unique account ID
+    user_id     INT AUTO_INCREMENT PRIMARY KEY,
     full_name   VARCHAR(100) NOT NULL,
     email       VARCHAR(120) NOT NULL UNIQUE,
     phone       VARCHAR(20)  NOT NULL UNIQUE,
     password    VARCHAR(100) NOT NULL,
-    role        ENUM('customer', 'barista', 'admin') NOT NULL DEFAULT 'customer', -- Account type
-    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP -- Account creation time
+    role        ENUM('customer', 'barista', 'admin') NOT NULL DEFAULT 'customer',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ----------------------------------------------------------------------------
--- 2. CATEGORIES: One row per menu category.
+-- 2. CATEGORIES: Menu and Take-Home Product Categories
 -- ----------------------------------------------------------------------------
 CREATE TABLE categories (
-    category_id    INT AUTO_INCREMENT PRIMARY KEY, -- Unique category ID
+    category_id    INT AUTO_INCREMENT PRIMARY KEY,
     category_name  VARCHAR(80) NOT NULL UNIQUE,
     description    VARCHAR(255) NOT NULL
 );
 
 -- ----------------------------------------------------------------------------
--- 3. PRODUCTS: One row per drink, snack, or retail item.
+-- 3. PRODUCTS: Drinks, Bakery Snacks, and Take-Home Coffee/Tea Items
 -- ----------------------------------------------------------------------------
 CREATE TABLE products (
-    product_id     INT AUTO_INCREMENT PRIMARY KEY, -- Unique product ID
-    category_id    INT NOT NULL, -- Category that contains this product
+    product_id     INT AUTO_INCREMENT PRIMARY KEY,
+    category_id    INT NOT NULL,
     product_name   VARCHAR(120) NOT NULL UNIQUE,
     description    VARCHAR(255) NOT NULL,
-    price_bdt      DECIMAL(10, 2) NOT NULL, -- Current price in Bangladeshi taka
-    stock_qty      INT NOT NULL DEFAULT 0, -- Units currently in stock
-    track_stock    TINYINT(1) NOT NULL DEFAULT 1, -- Whether orders reduce stock
-    prep_minutes   INT NOT NULL DEFAULT 5, -- Estimated preparation time
-    is_available   TINYINT(1) NOT NULL DEFAULT 1, -- Whether customers can order it
-    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Product creation time
+    price_bdt      DECIMAL(10, 2) NOT NULL,
+    stock_qty      INT NOT NULL DEFAULT 0,
+    track_stock    TINYINT(1) NOT NULL DEFAULT 1,
+    prep_minutes   INT NOT NULL DEFAULT 5,
+    is_available   TINYINT(1) NOT NULL DEFAULT 1,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    -- A product must belong to an existing category.
     CONSTRAINT fk_products_category
         FOREIGN KEY (category_id) REFERENCES categories(category_id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
-    -- These checks reject invalid prices, stock, tracking flags, and prep times.
     CONSTRAINT chk_products_price CHECK (price_bdt > 0),
     CONSTRAINT chk_products_stock CHECK (stock_qty >= 0),
     CONSTRAINT chk_products_track_stock CHECK (track_stock IN (0, 1)),
@@ -64,15 +61,15 @@ CREATE TABLE products (
 );
 
 -- ----------------------------------------------------------------------------
--- 4. ORDERS: One row per customer purchase.
+-- 4. ORDERS: In-Cafe Dine-In (Table #) or Counter Takeaway Orders
 -- ----------------------------------------------------------------------------
 CREATE TABLE orders (
-    order_id        INT AUTO_INCREMENT PRIMARY KEY, -- Unique order ID
-    customer_id     INT NOT NULL, -- Customer who placed the order
+    order_id        INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id     INT NOT NULL,
     token_number    VARCHAR(20) NOT NULL UNIQUE,
     service_type    ENUM('Dine-In', 'Takeaway') NOT NULL DEFAULT 'Dine-In',
     table_number    VARCHAR(15) NULL,
-    current_status  ENUM('Placed', 'Preparing', 'Ready', 'Completed', 'Cancelled') -- Current step
+    current_status  ENUM('Placed', 'Preparing', 'Ready', 'Completed', 'Cancelled')
                     NOT NULL DEFAULT 'Placed',
     total_amount    DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     special_note    VARCHAR(255) NULL,
@@ -83,7 +80,6 @@ CREATE TABLE orders (
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
     CONSTRAINT chk_orders_total CHECK (total_amount >= 0),
-    -- Dine-In needs a table number; Takeaway does not.
     CONSTRAINT chk_orders_table_rule CHECK (
         (service_type = 'Dine-In' AND table_number IS NOT NULL)
         OR (service_type = 'Takeaway')
@@ -91,15 +87,15 @@ CREATE TABLE orders (
 );
 
 -- ----------------------------------------------------------------------------
--- 5. ORDER_ITEMS: Products in each order; unit_price preserves the checkout price.
+-- 5. ORDER_ITEMS: Line Items (Resolves M:N; stores unit_price snapshot for 3NF)
 -- ----------------------------------------------------------------------------
 CREATE TABLE order_items (
-    order_item_id  INT AUTO_INCREMENT PRIMARY KEY, -- Unique order-line ID
+    order_item_id  INT AUTO_INCREMENT PRIMARY KEY,
     order_id       INT NOT NULL,
     product_id     INT NOT NULL,
     quantity       INT NOT NULL,
-    unit_price     DECIMAL(10, 2) NOT NULL, -- Product price when the order was placed
-    stock_tracked  TINYINT(1) NOT NULL DEFAULT 1, -- Whether this line reduced stock
+    unit_price     DECIMAL(10, 2) NOT NULL,
+    stock_tracked  TINYINT(1) NOT NULL DEFAULT 1,
 
     CONSTRAINT fk_items_order
         FOREIGN KEY (order_id) REFERENCES orders(order_id)
@@ -116,7 +112,7 @@ CREATE TABLE order_items (
 );
 
 -- ----------------------------------------------------------------------------
--- 6. PAYMENTS: Payment information; UNIQUE(order_id) allows one per order.
+-- 6. PAYMENTS: 1:1 Payment Record per Order (Local Bangladeshi Methods)
 -- ----------------------------------------------------------------------------
 CREATE TABLE payments (
     payment_id      INT AUTO_INCREMENT PRIMARY KEY,
@@ -135,7 +131,7 @@ CREATE TABLE payments (
 );
 
 -- ----------------------------------------------------------------------------
--- 7. ORDER_TRACKING: One timestamped row for each order status change.
+-- 7. ORDER_TRACKING: Timestamped Stage History for Live Order Tracking
 -- ----------------------------------------------------------------------------
 CREATE TABLE order_tracking (
     tracking_id   INT AUTO_INCREMENT PRIMARY KEY,
@@ -156,7 +152,7 @@ CREATE TABLE order_tracking (
 );
 
 -- ----------------------------------------------------------------------------
--- 8. REVIEWS: One customer's rating and comment about an ordered product.
+-- 8. REVIEWS: Verified Purchase Reviews (Allowed only after Order Completed)
 -- ----------------------------------------------------------------------------
 CREATE TABLE reviews (
     review_id    INT AUTO_INCREMENT PRIMARY KEY,
@@ -184,7 +180,7 @@ CREATE TABLE reviews (
 );
 
 -- ----------------------------------------------------------------------------
--- Indexes speed up common category, status, customer, tracking, and review lookups.
+-- PERFORMANCE INDEXES
 -- ----------------------------------------------------------------------------
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_orders_status     ON orders(current_status, created_at);
