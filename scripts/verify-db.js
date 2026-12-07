@@ -28,14 +28,15 @@ async function verifyDatabase() {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    const [[productRow]] = await conn.query('SELECT price_bdt FROM products WHERE product_id = 1');
     const [orderRes] = await conn.query(
       `INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
        VALUES (1, 'KFL-VERIFY-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Verification rollback test')`
     );
     await conn.query('CALL sp_add_order_item(?, ?, ?)', [orderRes.insertId, 1, 1]);
     const [[created]] = await conn.query('SELECT total_amount FROM orders WHERE order_id = ?', [orderRes.insertId]);
-    if (Number(created.total_amount) !== 160) {
-      throw new Error(`Expected order total 160.00 from sp_add_order_item, got ${created.total_amount}`);
+    if (Number(created.total_amount) !== Number(productRow.price_bdt)) {
+      throw new Error(`Expected order total ${productRow.price_bdt} from sp_add_order_item, got ${created.total_amount}`);
     }
     await conn.rollback();
     console.log('   OK: Stored procedure + rollback verified.');
@@ -85,7 +86,7 @@ async function verifyApi() {
     const analytics = await check('/api/analytics');
 
     console.log(`   /api/health -> ${JSON.stringify(health)}`);
-    console.log(`   /api/demo-users -> ${demos.length} demo accounts`);
+    console.log(`   /api/demo-users -> ${demos.users.length} demo accounts`);
     console.log(`   /api/categories -> ${categories.length} non-empty categories`);
     console.log(`   /api/products -> ${products.length} available products`);
     console.log(`   /api/analytics -> ${analytics.kpis.completed_orders} completed orders, ৳${analytics.kpis.total_revenue_bdt} revenue`);

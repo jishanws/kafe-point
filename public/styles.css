@@ -8,10 +8,7 @@
   --pine-deep: #241810;
   --leaf: #b85d3b;
   --saffron: #b85d3b;
-  --sage: #f3e9df;
   --green: #2e7d4f;
-  --amber: #b87818;
-  --red: #87564d;
 }
 
 * { box-sizing: border-box; }
@@ -286,8 +283,7 @@ body {
   font-size: 0.9rem;
 }
 .cart-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
-.qty-controls { display: flex; align-items: center; gap: 0.35rem; }
-.qty-controls { flex: 0 0 auto; }
+.qty-controls { display: flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
 .qty-controls span { min-width: 1.1rem; text-align: center; font-weight: 600; }
 .cart-total-row {
   display: flex;
