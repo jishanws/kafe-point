@@ -412,6 +412,11 @@ tbody tr:hover { background: #fff9f5; }
 .icon-btn { width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 9px; background: #fff; font-size: 1.35rem; cursor: pointer; color: var(--muted); }
 .icon-btn:hover { color: var(--pine); background: #f2f6f1; }
 .demo-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem; }
+.demo-code-entry { margin: 0 0 1rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.demo-code-entry p { margin: 0 0 0.65rem; }
+.demo-code-entry label { display: block; margin-bottom: 0.35rem; }
+.demo-code-entry input { width: 100%; }
+.demo-code-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.65rem; }
 .muted-link { font-size: 0.88rem; color: var(--muted); text-align: center; margin: 1rem 0 0; }
 .empty-note { color: var(--muted); font-size: 0.9rem; }
 .review-rating, .review-comment { display: flex; align-items: center; gap: 0.4rem; }

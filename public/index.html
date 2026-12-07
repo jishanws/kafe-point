@@ -33,6 +33,15 @@
         <button id="closeAuthModal" class="icon-btn" type="button">&times;</button>
       </div>
       <div class="demo-row" id="demoButtons"></div>
+      <form id="demoCodeEntry" class="demo-code-entry hidden">
+        <p id="demoCodePrompt" class="empty-note"></p>
+        <label for="demoAccessCode">Demo access code</label>
+        <input id="demoAccessCode" type="password" autocomplete="off" required />
+        <div class="demo-code-actions">
+          <button type="button" class="ghost-btn" id="cancelDemoCode">Cancel</button>
+          <button type="submit" class="primary-btn">Continue</button>
+        </div>
+      </form>
       <form id="authForm">
         <div id="registerFields" class="hidden">
           <label>Full Name <input type="text" id="authName" placeholder="Your name" /></label>

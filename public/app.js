@@ -114,8 +114,14 @@ function renderAuthBar() {
 async function openAuthModal() {
   document.getElementById('authModal').classList.remove('hidden');
   const demoWrap = document.getElementById('demoButtons');
+  const demoCodeEntry = document.getElementById('demoCodeEntry');
+  const demoAccessCode = document.getElementById('demoAccessCode');
+  const demoCodePrompt = document.getElementById('demoCodePrompt');
+  let selectedDemoId = null;
+  demoCodeEntry.classList.add('hidden');
+  demoAccessCode.value = '';
   try {
-    const demos = await api('/api/demo-users');
+    const { users: demos, passwordRequired } = await api('/api/demo-users');
     demoWrap.innerHTML = demos.map(u => {
       const roleLabel = u.role === 'admin' ? 'Admin' : 'Customer';
       const displayName = u.role === 'admin' ? u.full_name : u.full_name.split(' ')[0];
@@ -127,6 +133,14 @@ async function openAuthModal() {
     }).join('');
     demoWrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = async () => {
+        if (passwordRequired) {
+          selectedDemoId = btn.dataset.demoId;
+          demoCodePrompt.textContent = `Enter the demo access code to continue as ${btn.textContent.trim()}.`;
+          demoCodeEntry.classList.remove('hidden');
+          demoAccessCode.focus();
+          return;
+        }
+
         try {
           const { user } = await api('/api/auth/login', {
             method: 'POST',
@@ -141,6 +155,33 @@ async function openAuthModal() {
         }
       };
     });
+    document.getElementById('cancelDemoCode').onclick = () => {
+      selectedDemoId = null;
+      demoAccessCode.value = '';
+      demoCodeEntry.classList.add('hidden');
+    };
+    demoCodeEntry.onsubmit = async event => {
+      event.preventDefault();
+      if (!selectedDemoId) return;
+      try {
+        const { user } = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            demoUserId: selectedDemoId,
+            demoPassword: demoAccessCode.value
+          })
+        });
+        state.user = user;
+        demoAccessCode.value = '';
+        document.getElementById('authModal').classList.add('hidden');
+        onUserChanged();
+        showToast('Signed in.');
+      } catch (err) {
+        showToast(err.message);
+        demoAccessCode.focus();
+        demoAccessCode.select();
+      }
+    };
   } catch (err) {
     demoWrap.innerHTML = `<span class="empty-note">${err.message}</span>`;
   }

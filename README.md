@@ -83,8 +83,9 @@ The customer menu has a canonical café URL at `/cafes/chagunjan`; `/` redirects
    - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME=kafelo_db`
    - `DB_SSL=true`; optionally set `DB_SSL_CA` to the provider's CA certificate when required
    - `SESSION_SECRET` to a unique random value of at least 32 bytes (for example, generate one with `openssl rand -hex 32`)
-   - `ENABLE_DEMO_LOGIN=false` for production
-4. Deploy. Production startup fails closed if database TLS or required database/session settings are missing. New account passwords are stored as scrypt hashes. Legacy seeded plaintext-password accounts and demo sign-in are accepted only outside production by default.
-5. To create the hosted café admin, register a real account and promote that account's `role` to `admin` in the hosted database. Do not enable public demo-admin sign-in against any database containing real customer or order data.
+   - `ENABLE_DEMO_LOGIN=false` for production by default
+   - For a course demo database containing only seeded demo data, optionally set `ENABLE_DEMO_LOGIN=true` and `DEMO_LOGIN_PASSWORD` to a private random value of at least 16 characters. Share the access code only with demo participants; it grants access to the seeded customer and admin accounts. Disable it after the demonstration.
+4. Deploy. Production startup fails closed if database TLS or required database/session settings are missing. New account passwords are stored as scrypt hashes. Legacy seeded plaintext-password accounts and password-free demo sign-in are accepted only outside production by default.
+5. To create the hosted café admin, register a real account and promote that account's `role` to `admin` in the hosted database.
 
 Never run `npm run db:init` against a live database; it drops and recreates the schema. Keep `.env` local and private. The checked-in `.env.example` contains placeholders only.

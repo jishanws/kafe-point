@@ -7,10 +7,12 @@ const pool = require('./db');
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const CAFE_MENU_PATH = '/cafes/chagunjan';
+const demoAccountIds = [1, 2, 3, 4, 21];
+const demoLoginPassword = process.env.DEMO_LOGIN_PASSWORD || '';
 const sessionSecret = process.env.SESSION_SECRET
   || (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('hex'));
 const allowDemoLogin = process.env.NODE_ENV !== 'production'
-  || process.env.ENABLE_DEMO_LOGIN === 'true';
+  || (process.env.ENABLE_DEMO_LOGIN === 'true' && demoLoginPassword.length >= 16);
 const scrypt = promisify(crypto.scrypt);
 
 if (!sessionSecret) {
@@ -117,16 +119,19 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.get('/api/demo-users', async (_req, res) => {
-  if (!allowDemoLogin) return res.json([]);
+  if (!allowDemoLogin) return res.json({ users: [], passwordRequired: false });
 
   try {
     const [rows] = await pool.query(
       `SELECT user_id, full_name, email, role
        FROM users
-       WHERE user_id IN (1, 2, 3, 4, 21)
-       ORDER BY FIELD(user_id, 1, 2, 3, 4, 21)`
+       WHERE user_id IN (${demoAccountIds.join(', ')})
+       ORDER BY FIELD(user_id, ${demoAccountIds.join(', ')})`
     );
-    res.json(rows);
+    res.json({
+      users: rows,
+      passwordRequired: process.env.NODE_ENV === 'production'
+    });
   } catch (err) {
     respondApiError(res, err, 'Loading demo users');
   }
@@ -151,9 +156,25 @@ app.post('/api/auth/login', async (req, res) => {
         return res.status(403).json({ error: 'Demo sign-in is disabled.' });
       }
 
+      const demoId = Number(demoUserId);
+      if (!demoAccountIds.includes(demoId)) {
+        return res.status(401).json({ error: 'Invalid demo account or access code.' });
+      }
+
+      if (process.env.NODE_ENV === 'production') {
+        const expected = Buffer.from(demoLoginPassword);
+        const provided = Buffer.from(typeof req.body?.demoPassword === 'string'
+          ? req.body.demoPassword
+          : '');
+        if (expected.length !== provided.length
+          || !crypto.timingSafeEqual(expected, provided)) {
+          return res.status(401).json({ error: 'Invalid demo account or access code.' });
+        }
+      }
+
       const [rows] = await pool.query(
         'SELECT user_id, full_name, email, phone, role FROM users WHERE user_id = ?',
-        [Number(demoUserId)]
+        [demoId]
       );
       user = rows[0];
     } else {
