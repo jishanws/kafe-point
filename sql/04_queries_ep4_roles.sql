@@ -101,16 +101,24 @@ WHERE (
 )
 ORDER BY product_avg_rating DESC;
 
-SELECT product_name, category_name, price_bdt, avg_rating, review_count
-FROM vw_product_catalog_ratings
-WHERE review_count > 0
+SELECT p.product_name, c.category_name, p.price_bdt,
+       ROUND(COALESCE(AVG(r.rating), 0), 2) AS avg_rating,
+       COUNT(r.review_id) AS review_count
+FROM products p
+INNER JOIN categories c ON p.category_id = c.category_id
+LEFT JOIN reviews r ON p.product_id = r.product_id
+GROUP BY p.product_id, p.product_name, c.category_name, p.price_bdt
+HAVING COUNT(r.review_id) > 0
 ORDER BY avg_rating DESC, review_count DESC
 LIMIT 10;
 
-SELECT token_number, customer_name, service_type, table_number, current_status, total_amount, payment_status
-FROM vw_order_summary
-WHERE current_status IN ('Placed', 'Preparing', 'Ready')
-ORDER BY created_at ASC;
+SELECT o.token_number, u.full_name AS customer_name, o.service_type,
+       o.table_number, o.current_status, o.total_amount, pay.payment_status
+FROM orders o
+INNER JOIN users u ON o.customer_id = u.user_id
+LEFT JOIN payments pay ON o.order_id = pay.order_id
+WHERE o.current_status IN ('Placed', 'Preparing', 'Ready')
+ORDER BY o.created_at ASC;
 
 SELECT
     o.token_number,
@@ -132,7 +140,10 @@ START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
 VALUES (1, 'KFL-TEST-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Transaction rollback demo');
 SET @demo_order_id = LAST_INSERT_ID();
-CALL sp_add_order_item(@demo_order_id, 1, 1);
+INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+SELECT @demo_order_id, product_id, 1, price_bdt FROM products WHERE product_id = 1;
+UPDATE orders SET total_amount = (SELECT unit_price FROM order_items WHERE order_id = @demo_order_id)
+WHERE order_id = @demo_order_id;
 SELECT * FROM orders WHERE order_id = @demo_order_id;
 ROLLBACK;
 

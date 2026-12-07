@@ -3,50 +3,6 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-/**
- * Split a SQL script that may contain `DELIMITER $$` directives into
- * individual executable SQL statements.
- */
-function splitSqlStatements(sqlText) {
-  const statements = [];
-  let delimiter = ';';
-  let buffer = '';
-
-  for (const rawLine of sqlText.split(/\r?\n/)) {
-    const trimmed = rawLine.trim();
-    const delimMatch = trimmed.match(/^DELIMITER\s+(\S+)$/i);
-    if (delimMatch) {
-      if (buffer.trim()) {
-        statements.push(buffer.trim());
-        buffer = '';
-      }
-      delimiter = delimMatch[1];
-      continue;
-    }
-
-    // Skip standalone SQL line comments when buffer is empty
-    if (!buffer.trim() && (trimmed === '' || trimmed.startsWith('--'))) {
-      continue;
-    }
-
-    buffer += rawLine + '\n';
-
-    if (trimmed.endsWith(delimiter)) {
-      const stmt = buffer.trim();
-      const withoutDelim = stmt.slice(0, stmt.length - delimiter.length).trim();
-      if (withoutDelim) {
-        statements.push(withoutDelim);
-      }
-      buffer = '';
-    }
-  }
-
-  if (buffer.trim()) {
-    statements.push(buffer.trim());
-  }
-  return statements;
-}
-
 async function main() {
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST || '127.0.0.1',
@@ -60,14 +16,13 @@ async function main() {
   try {
     const files = [
       '01_schema.sql',
-      '02_seed_data.sql',
-      '03_views_triggers_procedures.sql'
+      '02_seed_data.sql'
     ];
 
     for (const file of files) {
       const fullPath = path.join(__dirname, '..', 'sql', file);
       const sqlText = fs.readFileSync(fullPath, 'utf8');
-      const statements = splitSqlStatements(sqlText);
+      const statements = sqlText.split(';').map((sql) => sql.trim()).filter(Boolean);
       console.log(`Running ${file} (${statements.length} statements)...`);
       for (const stmt of statements) {
         await conn.query(stmt);

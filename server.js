@@ -296,9 +296,21 @@ app.get('/api/categories', async (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   try {
-    const whereClause = req.query.includeUnavailable === '1' ? '' : 'WHERE is_available = 1';
+    const whereClause = req.query.includeUnavailable === '1' ? '' : 'WHERE p.is_available = 1';
     const [rows] = await pool.query(
-      `SELECT * FROM vw_product_catalog_ratings ${whereClause} ORDER BY category_id, product_id`
+      `SELECT p.product_id, p.category_id, c.category_name, p.product_name,
+              p.description, p.price_bdt, p.stock_qty, p.track_stock,
+              p.prep_minutes, p.is_available,
+              ROUND(COALESCE(AVG(r.rating), 0), 2) AS avg_rating,
+              COUNT(r.review_id) AS review_count
+       FROM products p
+       INNER JOIN categories c ON p.category_id = c.category_id
+       LEFT JOIN reviews r ON p.product_id = r.product_id
+       ${whereClause}
+       GROUP BY p.product_id, p.category_id, c.category_name, p.product_name,
+                p.description, p.price_bdt, p.stock_qty, p.track_stock,
+                p.prep_minutes, p.is_available
+       ORDER BY p.category_id, p.product_id`
     );
     res.json(rows);
   } catch (err) {
@@ -384,21 +396,52 @@ app.post('/api/orders', async (req, res) => {
     const tokenNumber = `KFL-${Math.floor(1000 + Math.random() * 8999)}`;
     const cleanTable = service_type === 'Dine-In' ? table_number.trim() : null;
 
-    // Fires trg_orders_after_insert to record the initial 'Placed' tracking row.
     const [orderRes] = await conn.query(
       `INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
        VALUES (?, ?, ?, ?, 'Placed', 0.00, ?)`,
       [user.user_id, tokenNumber, service_type, cleanTable, special_note || null]
     );
     const orderId = orderRes.insertId;
+    const [[firstStage]] = await conn.query(
+      'SELECT tracking_id FROM order_tracking WHERE order_id = ? AND status_stage = \'Placed\' LIMIT 1',
+      [orderId]
+    );
+    if (!firstStage) {
+      await conn.query(
+        `INSERT INTO order_tracking (order_id, status_stage, updated_by, note)
+         VALUES (?, 'Placed', ?, ?)`,
+        [orderId, user.user_id, service_type === 'Dine-In'
+          ? `Order placed from Table ${cleanTable || 'Counter'}`
+          : 'Takeaway order placed via KafePoint']
+      );
+    }
 
-    // Locks each product row, checks availability/stock, deducts stock, and adds to order total.
     for (const item of items) {
-      await conn.query('CALL sp_add_order_item(?, ?, ?)', [
-        orderId,
-        Number(item.product_id),
-        Number(item.quantity)
-      ]);
+      const [[product]] = await conn.query(
+        `SELECT price_bdt, stock_qty, track_stock, is_available
+         FROM products WHERE product_id = ?`,
+        [Number(item.product_id)]
+      );
+      if (!product) throw new Error('Product not found.');
+      if (!product.is_available) throw new Error('Selected product is currently unavailable.');
+      if (product.track_stock && product.stock_qty < Number(item.quantity)) {
+        throw new Error('Insufficient stock for the requested quantity.');
+      }
+      await conn.query(
+        `INSERT INTO order_items (order_id, product_id, quantity, unit_price, stock_tracked)
+         VALUES (?, ?, ?, ?, ?)`,
+        [orderId, Number(item.product_id), Number(item.quantity), product.price_bdt, product.track_stock]
+      );
+      if (product.track_stock) {
+        await conn.query(
+          'UPDATE products SET stock_qty = stock_qty - ? WHERE product_id = ?',
+          [Number(item.quantity), Number(item.product_id)]
+        );
+      }
+      await conn.query(
+        'UPDATE orders SET total_amount = total_amount + ? WHERE order_id = ?',
+        [Number(product.price_bdt) * Number(item.quantity), orderId]
+      );
     }
 
     const [[orderRow]] = await conn.query('SELECT total_amount FROM orders WHERE order_id = ?', [orderId]);
@@ -429,13 +472,16 @@ app.get('/api/orders', async (req, res) => {
     const orderDir = showAll ? 'ASC' : 'DESC';
 
     const sql = `
-      SELECT s.*,
+      SELECT s.*, u.full_name AS customer_name, u.phone AS customer_phone,
+             pay.payment_method, pay.payment_status, pay.trx_reference,
              (SELECT GROUP_CONCAT(CONCAT(p.product_name, ' × ', oi.quantity)
                                   ORDER BY p.product_name SEPARATOR ', ')
               FROM order_items oi
               INNER JOIN products p ON p.product_id = oi.product_id
               WHERE oi.order_id = s.order_id) AS item_summary
-      FROM vw_order_summary s
+      FROM orders s
+      INNER JOIN users u ON s.customer_id = u.user_id
+      LEFT JOIN payments pay ON s.order_id = pay.order_id
       ${whereClause}
       ORDER BY s.created_at ${orderDir}, s.order_id ${orderDir}
     `;
@@ -453,7 +499,15 @@ app.get('/api/orders/:id', async (req, res) => {
     const orderId = parsePositiveInt(req.params.id);
     if (!orderId) return res.status(400).json({ error: 'Invalid order ID.' });
 
-    const [[order]] = await pool.query('SELECT * FROM vw_order_summary WHERE order_id = ?', [orderId]);
+    const [[order]] = await pool.query(
+      `SELECT o.*, u.full_name AS customer_name, u.phone AS customer_phone,
+              pay.payment_method, pay.payment_status, pay.trx_reference
+       FROM orders o
+       INNER JOIN users u ON o.customer_id = u.user_id
+       LEFT JOIN payments pay ON o.order_id = pay.order_id
+       WHERE o.order_id = ?`,
+      [orderId]
+    );
     if (!order) return res.status(404).json({ error: 'Order not found.' });
     if (order.customer_id !== user.user_id && !isStaff(user)) {
       return res.status(403).json({ error: 'Access denied.' });
@@ -539,8 +593,33 @@ app.patch('/api/orders/:id/status', async (req, res) => {
         }
       }
 
-      // Fires trg_orders_after_update to log tracking and restore stock/refund on cancel.
       await conn.query('UPDATE orders SET current_status = ? WHERE order_id = ?', [status, orderId]);
+      const [[statusEntry]] = await conn.query(
+        'SELECT tracking_id FROM order_tracking WHERE order_id = ? AND status_stage = ? LIMIT 1',
+        [orderId, status]
+      );
+      if (!statusEntry) {
+        await conn.query(
+          `INSERT INTO order_tracking (order_id, status_stage, updated_by, note)
+           VALUES (?, ?, ?, ?)`,
+          [orderId, status, user.user_id, `Status updated from ${order.current_status} to ${status}`]
+        );
+      }
+
+      if (status === 'Cancelled' && !statusEntry) {
+        await conn.query(
+          `UPDATE products p
+           INNER JOIN order_items oi ON p.product_id = oi.product_id
+           SET p.stock_qty = p.stock_qty + oi.quantity
+           WHERE oi.order_id = ? AND oi.stock_tracked = 1`,
+          [orderId]
+        );
+        await conn.query(
+          `UPDATE payments SET payment_status = 'Refunded'
+           WHERE order_id = ? AND payment_status = 'Paid'`,
+          [orderId]
+        );
+      }
 
       if (status === 'Completed') {
         await conn.query(
@@ -564,7 +643,7 @@ app.patch('/api/orders/:id/status', async (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// 4. Verified Reviews Route (Validated by MySQL Trigger trg_reviews_before_insert)
+// 4. Verified Reviews Route
 // ----------------------------------------------------------------------------
 app.post('/api/reviews', async (req, res) => {
   try {
@@ -583,6 +662,20 @@ app.post('/api/reviews', async (req, res) => {
     if (!cleanComment) {
       return res.status(400).json({ error: 'Please write a short comment for your review.' });
     }
+
+    const [[order]] = await pool.query(
+      'SELECT current_status FROM orders WHERE order_id = ? AND customer_id = ?',
+      [orderId, user.user_id]
+    );
+    if (!order) return res.status(400).json({ error: 'Review rejected: order does not belong to this customer.' });
+    if (order.current_status !== 'Completed') {
+      return res.status(400).json({ error: 'Review rejected: you can only review Completed orders.' });
+    }
+    const [[item]] = await pool.query(
+      'SELECT order_item_id FROM order_items WHERE order_id = ? AND product_id = ?',
+      [orderId, productId]
+    );
+    if (!item) return res.status(400).json({ error: 'Review rejected: this product was not part of the order.' });
 
     await pool.query(
       `INSERT INTO reviews (order_id, product_id, customer_id, rating, comment)

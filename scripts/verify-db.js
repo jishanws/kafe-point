@@ -6,7 +6,7 @@ const pool = require('../db');
 const app = require('../server');
 
 async function verifyDatabase() {
-  console.log('1. Checking table row counts (>= 20 in each table)...');
+  console.log('Checking table row counts (>= 20 in each table)...');
   const [counts] = await pool.query(`
     SELECT 'users' AS table_name, COUNT(*) AS row_count FROM users
     UNION ALL SELECT 'categories', COUNT(*) FROM categories
@@ -23,49 +23,10 @@ async function verifyDatabase() {
       throw new Error(`Expected >= 20 rows in ${row.table_name}, got ${row.row_count}`);
     }
   }
-
-  console.log('2. Testing transaction + sp_add_order_item + ROLLBACK...');
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const [[productRow]] = await conn.query('SELECT price_bdt FROM products WHERE product_id = 1');
-    const [orderRes] = await conn.query(
-      `INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
-       VALUES (1, 'KFL-VERIFY-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Verification rollback test')`
-    );
-    await conn.query('CALL sp_add_order_item(?, ?, ?)', [orderRes.insertId, 1, 1]);
-    const [[created]] = await conn.query('SELECT total_amount FROM orders WHERE order_id = ?', [orderRes.insertId]);
-    if (Number(created.total_amount) !== Number(productRow.price_bdt)) {
-      throw new Error(`Expected order total ${productRow.price_bdt} from sp_add_order_item, got ${created.total_amount}`);
-    }
-    await conn.rollback();
-    console.log('   OK: Stored procedure + rollback verified.');
-  } finally {
-    conn.release();
-  }
-
-  console.log('3. Testing trg_reviews_before_insert blocks reviews on non-Completed orders...');
-  let triggerBlocked = false;
-  try {
-    await pool.query(
-      `INSERT INTO reviews (order_id, product_id, customer_id, rating, comment)
-       VALUES (25, 2, 1, 5, 'Should be rejected by trigger')`
-    );
-  } catch (err) {
-    if (err.sqlState === '45000') {
-      triggerBlocked = true;
-      console.log(`   OK: Trigger rejected invalid review (${err.sqlMessage}).`);
-    } else {
-      throw err;
-    }
-  }
-  if (!triggerBlocked) {
-    throw new Error('Expected trg_reviews_before_insert to reject review on Placed order 25.');
-  }
 }
 
 async function verifyApi() {
-  console.log('4. Testing Express API endpoints against live MySQL...');
+  console.log('Checking Express API endpoints against MySQL...');
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();

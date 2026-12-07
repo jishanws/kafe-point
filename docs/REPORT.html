@@ -130,15 +130,15 @@
       <ul>
         <li><strong>Customers:</strong> Browse categorized catalog, view live stock and verified ratings, place orders, cancel before prep starts, track stage timelines, and rate completed items.</li>
         <li><strong>Baristas / Counter Staff:</strong> Monitor the active preparation queue, transition order stages (<em>Placed → Preparing → Ready → Completed</em>), settle cash payments, and manage stock.</li>
-        <li><strong>Café Managers / Admins:</strong> Add menu products, oversee refunds/cancellations, enforce role privileges, and inspect revenue &amp; demand analytics.</li>
+        <li><strong>Café Managers / Admins:</strong> Add menu products, oversee refunds/cancellations, manage staff access in the app, and inspect revenue &amp; demand analytics.</li>
       </ul>
     </div>
     <div>
       <h3>Engineering Complexity &amp; Performance Needs</h3>
       <ul>
         <li><strong>Multi-Entity Integrity:</strong> Atomic coordination across <code>orders</code>, <code>order_items</code>, <code>products</code>, <code>payments</code>, and <code>order_tracking</code> so failed stock checks never leave partial orders.</li>
-        <li><strong>Business Rule Constraints:</strong> Enforcing table numbers for Dine-In, non-negative stock, verified-only reviews (order must be <code>Completed</code>), and automatic stock restoration on cancellation.</li>
-        <li><strong>Query Performance:</strong> Composite B-Tree indexes on <code>orders(current_status, created_at)</code>, <code>order_tracking(order_id, updated_at)</code>, and <code>reviews(product_id)</code> keep live queue and catalog queries fast.</li>
+        <li><strong>Business Rule Constraints:</strong> Enforcing table numbers for Dine-In, non-negative stock, verified-only reviews (order must be <code>Completed</code>), and stock restoration on cancellation.</li>
+        <li><strong>Key Lookups:</strong> Primary and foreign keys connect customers, products, orders, and reviews.</li>
       </ul>
     </div>
   </div>
@@ -349,54 +349,27 @@ ORDER BY sold ASC LIMIT 3;</pre>
     </div>
   </div>
 
-  <h2>4. Complex System Functions &amp; Automation (Section D)</h2>
+  <h2>4. Simple Order Logic</h2>
   <p>
-    Critical business logic lives inside the MySQL engine rather than only in application code, guaranteeing consistency even if accessed from MySQL Workbench or multiple clients:
+    The website uses ordinary SQL statements for order placement, status changes, and reviews. The API writes each change directly, so the steps can be followed in one place.
   </p>
   <div class="two-col">
     <div>
-      <h3>Stored Procedure + Transaction (<code>sp_add_order_item</code>)</h3>
-      <pre>CREATE PROCEDURE sp_add_order_item(
-  IN p_order_id INT, IN p_product_id INT, IN p_quantity INT)
-BEGIN
-  DECLARE v_price DECIMAL(10,2); DECLARE v_stock INT;
-  DECLARE v_track_stock TINYINT;
-  SELECT price_bdt, stock_qty, track_stock INTO v_price, v_stock, v_track_stock
-  FROM products WHERE product_id = p_product_id FOR UPDATE;
-  IF v_track_stock = 1 AND v_stock &lt; p_quantity THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient stock.';
-  END IF;
-  INSERT INTO order_items(order_id,product_id,quantity,unit_price,stock_tracked)
-  VALUES (p_order_id, p_product_id, p_quantity, v_price, v_track_stock);
-  IF v_track_stock = 1 THEN
-    UPDATE products SET stock_qty = stock_qty - p_quantity
-    WHERE product_id = p_product_id;
-  END IF;
-  UPDATE orders SET total_amount = total_amount + (v_price*p_quantity)
-  WHERE order_id = p_order_id;
-END;</pre>
-      <p style="font-size:8.6pt;">
-        Wrapped inside <code>START TRANSACTION ... COMMIT/ROLLBACK</code> in <code>sp_place_quick_order</code> and Node.js <code>POST /api/orders</code> so multi-item carts never oversell or leave partial totals.
-      </p>
+      <h3>Placing an Order</h3>
+      <ol>
+        <li>Insert a row into <code>orders</code>.</li>
+        <li>Insert each product into <code>order_items</code>.</li>
+        <li>Save payment details and the first tracking row.</li>
+        <li>Commit the transaction if all steps succeed.</li>
+      </ol>
     </div>
     <div>
-      <h3>Automated Triggers &amp; Least-Privilege Roles</h3>
-      <pre>CREATE TRIGGER trg_reviews_before_insert
-BEFORE INSERT ON reviews FOR EACH ROW
-BEGIN
-  DECLARE v_status VARCHAR(20);
-  SELECT current_status INTO v_status FROM orders
-  WHERE order_id = NEW.order_id AND customer_id = NEW.customer_id;
-  IF v_status &lt;&gt; 'Completed' THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Order must be Completed first.';
-  END IF;
-END;</pre>
-      <ul>
-        <li><code>trg_orders_after_insert</code> &amp; <code>trg_orders_after_update</code> append stage entries, restore only stock that was deducted, and mark <code>Refunded</code> on cancellation.</li>
-        <li>Views <code>vw_product_catalog_ratings</code> &amp; <code>vw_order_summary</code> simplify catalog &amp; queue reads.</li>
-        <li>Roles <code>kafelo_customer</code>, <code>kafelo_barista</code>, and <code>kafelo_admin</code> separate privileges cleanly.</li>
-      </ul>
+      <h3>Updating an Order or Review</h3>
+      <ol>
+        <li>Update <code>orders.current_status</code> and add a tracking row.</li>
+        <li>On cancellation, restore tracked stock and refund a paid payment.</li>
+        <li>Before saving a review, check the customer, order status, and product.</li>
+      </ol>
     </div>
   </div>
 
@@ -498,17 +471,17 @@ GROUP BY time_window, service_type;</pre>
       <tr>
         <td><strong>EP1</strong><br/><span style="font-size:7.8pt;">Engineering Fundamentals</span></td>
         <td>Apply ER modeling, normalization (1NF–3NF), constraints, and optimized SQL queries.</td>
-        <td>Designed an 8-table 3NF schema with explicit PK/FK/UNIQUE/CHECK constraints, composite indexes, 2 views, and 10+ multi-table <code>JOIN</code>, <code>GROUP BY</code>, and nested subquery reports.</td>
+        <td>Designed an 8-table 3NF schema with PK/FK/UNIQUE/CHECK constraints and <code>JOIN</code>, <code>GROUP BY</code>, and subquery reports.</td>
       </tr>
       <tr>
         <td><strong>EP2</strong><br/><span style="font-size:7.8pt;">Problem Analysis</span></td>
         <td>Define a real-world problem, identify stakeholders, constraints, and bottlenecks.</td>
-        <td>Analyzed local Bangladeshi café counter bottlenecks, mapped Customer/Barista/Admin roles, and resolved overselling and fake-review risks via transactions and triggers.</td>
+        <td>Analyzed local Bangladeshi café counter bottlenecks and handled order updates and review checks in the API.</td>
       </tr>
       <tr>
         <td><strong>EP3 / Sec. D</strong><br/><span style="font-size:7.8pt;">Complex Functions</span></td>
-        <td>Implement business logic in triggers, procedures, transactions, and roles.</td>
-        <td>Built <code>sp_add_order_item</code> / <code>sp_place_quick_order</code> with <code>FOR UPDATE</code> locking and rollback, 3 automated triggers for tracking/stock/reviews, and 3 database roles.</td>
+        <td>Use direct SQL statements and transactions to handle café orders.</td>
+        <td>Used transactions and direct SQL statements for orders, tracking, stock, payments, and review checks.</td>
       </tr>
       <tr>
         <td><strong>EP4</strong><br/><span style="font-size:7.8pt;">Investigation &amp; Analysis</span></td>
