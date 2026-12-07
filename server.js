@@ -12,7 +12,7 @@ const demoLoginPassword = process.env.DEMO_LOGIN_PASSWORD || '';
 const sessionSecret = process.env.SESSION_SECRET
   || (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('hex'));
 const allowDemoLogin = process.env.NODE_ENV !== 'production'
-  || (process.env.ENABLE_DEMO_LOGIN === 'true' && demoLoginPassword.length >= 16);
+  || (process.env.ENABLE_DEMO_LOGIN === 'true' && demoLoginPassword.length >= 8);
 const scrypt = promisify(crypto.scrypt);
 
 if (!sessionSecret) {
