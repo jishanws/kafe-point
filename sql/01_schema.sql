@@ -146,9 +146,3 @@ CREATE TABLE reviews (
     CONSTRAINT uq_verified_review UNIQUE (order_id, product_id, customer_id),
     CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 );
-
-CREATE INDEX idx_products_category ON products(category_id);
-CREATE INDEX idx_orders_status     ON orders(current_status, created_at);
-CREATE INDEX idx_orders_customer   ON orders(customer_id);
-CREATE INDEX idx_tracking_order    ON order_tracking(order_id, updated_at);
-CREATE INDEX idx_reviews_product   ON reviews(product_id);

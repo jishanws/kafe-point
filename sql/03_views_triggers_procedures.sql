@@ -96,7 +96,6 @@ BEFORE INSERT ON reviews
 FOR EACH ROW
 BEGIN
     DECLARE v_order_status VARCHAR(20);
-    DECLARE v_item_exists  INT DEFAULT 0;
 
     SELECT current_status INTO v_order_status
     FROM orders
@@ -112,11 +111,11 @@ BEGIN
             SET MESSAGE_TEXT = 'Review rejected: you can only review Completed orders.';
     END IF;
 
-    SELECT COUNT(*) INTO v_item_exists
-    FROM order_items
-    WHERE order_id = NEW.order_id AND product_id = NEW.product_id;
-
-    IF v_item_exists = 0 THEN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM order_items
+        WHERE order_id = NEW.order_id AND product_id = NEW.product_id
+    ) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Review rejected: this product was not part of the order.';
     END IF;
