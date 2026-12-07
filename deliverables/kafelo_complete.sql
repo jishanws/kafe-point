@@ -1,11 +1,3 @@
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- Course:  DBMS Lab Mini Project (Group 2: E-Commerce Order Tracking & Review)
--- File:    01_schema.sql
--- Target:  MySQL 8.0+ (Compatible with MySQL Workbench)
--- Notes:   Normalized to 3NF with PK, FK, UNIQUE, CHECK, NOT NULL, and INDEXES
--- ============================================================================
-
 DROP DATABASE IF EXISTS kafelo_db;
 CREATE DATABASE kafelo_db
   CHARACTER SET utf8mb4
@@ -13,9 +5,6 @@ CREATE DATABASE kafelo_db
 
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- 1. USERS: Customers, Baristas, and Cafe Admins
--- ----------------------------------------------------------------------------
 CREATE TABLE users (
     user_id     INT AUTO_INCREMENT PRIMARY KEY,
     full_name   VARCHAR(100) NOT NULL,
@@ -26,18 +15,12 @@ CREATE TABLE users (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ----------------------------------------------------------------------------
--- 2. CATEGORIES: Menu and Take-Home Product Categories
--- ----------------------------------------------------------------------------
 CREATE TABLE categories (
     category_id    INT AUTO_INCREMENT PRIMARY KEY,
     category_name  VARCHAR(80) NOT NULL UNIQUE,
     description    VARCHAR(255) NOT NULL
 );
 
--- ----------------------------------------------------------------------------
--- 3. PRODUCTS: Drinks, Bakery Snacks, and Take-Home Coffee/Tea Items
--- ----------------------------------------------------------------------------
 CREATE TABLE products (
     product_id     INT AUTO_INCREMENT PRIMARY KEY,
     category_id    INT NOT NULL,
@@ -60,9 +43,6 @@ CREATE TABLE products (
     CONSTRAINT chk_products_prep  CHECK (prep_minutes > 0)
 );
 
--- ----------------------------------------------------------------------------
--- 4. ORDERS: In-Cafe Dine-In (Table #) or Counter Takeaway Orders
--- ----------------------------------------------------------------------------
 CREATE TABLE orders (
     order_id        INT AUTO_INCREMENT PRIMARY KEY,
     customer_id     INT NOT NULL,
@@ -86,9 +66,6 @@ CREATE TABLE orders (
     )
 );
 
--- ----------------------------------------------------------------------------
--- 5. ORDER_ITEMS: Line Items (Resolves M:N; stores unit_price snapshot for 3NF)
--- ----------------------------------------------------------------------------
 CREATE TABLE order_items (
     order_item_id  INT AUTO_INCREMENT PRIMARY KEY,
     order_id       INT NOT NULL,
@@ -111,9 +88,6 @@ CREATE TABLE order_items (
     CONSTRAINT chk_items_stock_tracked CHECK (stock_tracked IN (0, 1))
 );
 
--- ----------------------------------------------------------------------------
--- 6. PAYMENTS: 1:1 Payment Record per Order (Local Bangladeshi Methods)
--- ----------------------------------------------------------------------------
 CREATE TABLE payments (
     payment_id      INT AUTO_INCREMENT PRIMARY KEY,
     order_id        INT NOT NULL UNIQUE,
@@ -130,9 +104,6 @@ CREATE TABLE payments (
     CONSTRAINT chk_payments_amount CHECK (paid_amount >= 0)
 );
 
--- ----------------------------------------------------------------------------
--- 7. ORDER_TRACKING: Timestamped Stage History for Live Order Tracking
--- ----------------------------------------------------------------------------
 CREATE TABLE order_tracking (
     tracking_id   INT AUTO_INCREMENT PRIMARY KEY,
     order_id      INT NOT NULL,
@@ -151,9 +122,6 @@ CREATE TABLE order_tracking (
         ON DELETE SET NULL
 );
 
--- ----------------------------------------------------------------------------
--- 8. REVIEWS: Verified Purchase Reviews (Allowed only after Order Completed)
--- ----------------------------------------------------------------------------
 CREATE TABLE reviews (
     review_id    INT AUTO_INCREMENT PRIMARY KEY,
     order_id     INT NOT NULL,
@@ -179,27 +147,14 @@ CREATE TABLE reviews (
     CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 );
 
--- ----------------------------------------------------------------------------
--- PERFORMANCE INDEXES
--- ----------------------------------------------------------------------------
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_orders_status     ON orders(current_status, created_at);
 CREATE INDEX idx_orders_customer   ON orders(customer_id);
 CREATE INDEX idx_tracking_order    ON order_tracking(order_id, updated_at);
 CREATE INDEX idx_reviews_product   ON reviews(product_id);
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- File:    02_seed_data.sql
--- Purpose: Populate 20+ realistic Bangladeshi-context records in EVERY table.
--- Note:    Run AFTER 01_schema.sql and BEFORE 03_views_triggers_procedures.sql
---          so historical timestamps remain intact.
--- ============================================================================
 
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- 1. USERS (22 records: 16 customers, 4 baristas, 2 admins)
--- ----------------------------------------------------------------------------
 INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
 (1,  'Wahid Sadik',       'wahid@kafelo.bd',     '01711000101', 'pass123', 'customer'),
 (2,  'Neela Akter',       'neela@kafelo.bd',     '01711000102', 'pass123', 'customer'),
@@ -224,9 +179,6 @@ INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
 (21, 'ChaGunjan',         'admin@kafelo.bd',     '01911000301', 'admin123', 'admin'),
 (22, 'Samiul Haque',      'manager@kafelo.bd',   '01911000302', 'admin123', 'admin');
 
--- ----------------------------------------------------------------------------
--- 2. CATEGORIES (20 records)
--- ----------------------------------------------------------------------------
 INSERT INTO categories (category_id, category_name, description) VALUES
 (1,  'Hot Espresso',         'Classic espresso-based hot coffee drinks'),
 (2,  'Iced Coffee',          'Chilled espresso layered over ice and milk'),
@@ -249,9 +201,6 @@ INSERT INTO categories (category_id, category_name, description) VALUES
 (19, 'Bottled Concentrates', 'Chilled take-home cold brew concentrate bottles'),
 (20, 'Seasonal Specials',    'Limited-edition festive drinks and treats');
 
--- ----------------------------------------------------------------------------
--- 3. PRODUCTS (30 records across categories; Categories 18-20 left empty for JOIN demos)
--- ----------------------------------------------------------------------------
 INSERT INTO products (product_id, category_id, product_name, description, price_bdt, stock_qty, prep_minutes, is_available) VALUES
 (1,  1,  'Double Espresso',              'Rich double shot pulled from Bandarban dark roast',          95.00, 50, 3, 1),
 (2,  1,  'Classic Cappuccino',           'Velvety steamed milk foam over double espresso',           230.00, 45, 5, 1),
@@ -288,9 +237,6 @@ UPDATE products
 SET track_stock = 0
 WHERE product_id IN (1, 4, 8, 9, 28, 29, 30);
 
--- ----------------------------------------------------------------------------
--- 4. ORDERS (25 records spanning Morning, Afternoon, and Evening Adda)
--- ----------------------------------------------------------------------------
 INSERT INTO orders (order_id, customer_id, token_number, service_type, table_number, current_status, total_amount, special_note, created_at) VALUES
 (1,  1,  'KFL-101', 'Dine-In',  'T-01', 'Completed', 470.00,  'Less ice in latte please',      '2026-12-01 09:15:00'),
 (2,  2,  'KFL-102', 'Takeaway', NULL,   'Completed', 520.00,  'No sugar',                      '2026-12-01 09:40:00'),
@@ -318,9 +264,6 @@ INSERT INTO orders (order_id, customer_id, token_number, service_type, table_num
 (24, 8,  'KFL-124', 'Dine-In',  'T-02', 'Preparing', 600.00,  'No mayo in sandwich',           '2026-12-05 21:25:00'),
 (25, 1,  'KFL-125', 'Takeaway', NULL,   'Placed',    520.00,  NULL,                            '2026-12-05 21:30:00');
 
--- ----------------------------------------------------------------------------
--- 5. ORDER_ITEMS (49 records; totals match orders.total_amount exactly)
--- ----------------------------------------------------------------------------
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (1,  4,  1, 290.00), (1,  14, 1, 180.00),
 (2,  6,  2, 260.00),
@@ -348,9 +291,6 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (24, 9,  2, 140.00), (24, 19, 1, 320.00),
 (25, 2,  1, 230.00), (25, 4,  1, 290.00);
 
--- ----------------------------------------------------------------------------
--- 6. PAYMENTS (25 records, 1:1 with orders)
--- ----------------------------------------------------------------------------
 INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx_reference, paid_at) VALUES
 (1,  'bKash',           'Paid',     470.00,  'BKX-901201', '2026-12-01 09:15:10'),
 (2,  'Nagad',           'Paid',     520.00,  'NGD-441002', '2026-12-01 09:40:15'),
@@ -378,9 +318,6 @@ INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx
 (24, 'Cash at Counter', 'Pending',  600.00,  NULL,         NULL),
 (25, 'Cash at Counter', 'Pending',  520.00,  NULL,         NULL);
 
--- ----------------------------------------------------------------------------
--- 7. ORDER_TRACKING (87 records: full stage progression history)
--- ----------------------------------------------------------------------------
 INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at) VALUES
 (1,  'Placed',    1,  'Order placed from Table T-01',              '2026-12-01 09:15:00'),
 (1,  'Preparing', 17, 'Barista Kamrul started brewing',            '2026-12-01 09:16:30'),
@@ -470,9 +407,6 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (24, 'Preparing', 20, 'Grilling sandwich and heating Tandoori Cha','2026-12-05 21:26:30'),
 (25, 'Placed',    1,  'Takeaway order placed; awaiting barista',   '2026-12-05 21:30:00');
 
--- ----------------------------------------------------------------------------
--- 8. REVIEWS (22 verified reviews from Completed orders 1..18)
--- ----------------------------------------------------------------------------
 INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created_at) VALUES
 (1,  4,  1,  5, 'Best Iced Spanish Latte in Dhanmondi—creamy and balanced!',            '2026-12-01 09:45:00'),
 (1,  14, 1,  4, 'Super flaky butter croissant, tasted great with the latte.',           '2026-12-01 09:46:00'),
@@ -496,18 +430,9 @@ INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created
 (13, 22, 12, 4, 'Drip bags are super convenient for office mornings.',                  '2026-12-04 10:00:00'),
 (15, 12, 2,  5, 'Hazelnut Oat Latte is great for dairy-free coffee lovers.',            '2026-12-04 19:50:00'),
 (17, 13, 15, 5, 'Clean citrus notes in the Bandarban V60 pour over.',                   '2026-12-04 20:40:00');
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- File:    03_views_triggers_procedures.sql
--- Purpose: Views, Triggers, and Transaction-safe Stored Procedures
--- Note:    Run AFTER 01_schema.sql and 02_seed_data.sql
--- ============================================================================
 
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- VIEW 1: Product Catalog with Live Average Rating and Review Count
--- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_product_catalog_ratings;
 CREATE VIEW vw_product_catalog_ratings AS
 SELECT
@@ -530,9 +455,6 @@ GROUP BY
     p.product_id, p.category_id, c.category_name, p.product_name,
     p.description, p.price_bdt, p.stock_qty, p.track_stock, p.prep_minutes, p.is_available;
 
--- ----------------------------------------------------------------------------
--- VIEW 2: Unified Order & Payment Summary (Used by Tracker & Barista Queue)
--- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_order_summary;
 CREATE VIEW vw_order_summary AS
 SELECT
@@ -554,9 +476,6 @@ FROM orders o
 INNER JOIN users u     ON o.customer_id = u.user_id
 LEFT JOIN payments pay ON o.order_id = pay.order_id;
 
--- ----------------------------------------------------------------------------
--- TRIGGERS: Automated Order Tracking, Stock Restoration & Verified Reviews
--- ----------------------------------------------------------------------------
 DELIMITER $$
 
 DROP TRIGGER IF EXISTS trg_orders_after_insert$$
@@ -591,7 +510,6 @@ BEGIN
             CONCAT('Status updated from ', OLD.current_status, ' to ', NEW.current_status)
         );
 
-        -- Restore stock and refund paid payments when an order is Cancelled
         IF NEW.current_status = 'Cancelled' THEN
             UPDATE products p
             INNER JOIN order_items oi ON p.product_id = oi.product_id
@@ -637,9 +555,6 @@ BEGIN
     END IF;
 END$$
 
--- ----------------------------------------------------------------------------
--- STORED PROCEDURE 1: Add an Order Item & Deduct Stock Atomically
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_add_order_item$$
 CREATE PROCEDURE sp_add_order_item(
     IN p_order_id   INT,
@@ -692,9 +607,6 @@ BEGIN
     WHERE order_id = p_order_id;
 END$$
 
--- ----------------------------------------------------------------------------
--- STORED PROCEDURE 2: Full Transactional Single-Item Checkout (SQL Demo)
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_place_quick_order$$
 CREATE PROCEDURE sp_place_quick_order(
     IN  p_customer_id    INT,
@@ -747,17 +659,9 @@ BEGIN
 END$$
 
 DELIMITER ;
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- File:    04_queries_ep4_roles.sql
--- Purpose: 12+ Required SQL Queries, EP4 Investigation Queries & DB Roles
--- ============================================================================
 
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- VERIFICATION: Confirm >= 20 records exist in EVERY table
--- ----------------------------------------------------------------------------
 SELECT 'users'          AS table_name, COUNT(*) AS row_count FROM users
 UNION ALL SELECT 'categories',     COUNT(*) FROM categories
 UNION ALL SELECT 'products',       COUNT(*) FROM products
@@ -767,12 +671,6 @@ UNION ALL SELECT 'payments',       COUNT(*) FROM payments
 UNION ALL SELECT 'order_tracking', COUNT(*) FROM order_tracking
 UNION ALL SELECT 'reviews',        COUNT(*) FROM reviews;
 
--- ============================================================================
--- PART 1: CORE & COMPLEX SQL QUERIES (Section C Requirements)
--- ============================================================================
-
--- Q1 [Basic SELECT + WHERE + ORDER BY]:
--- Find all available items priced at or below 260 BDT with healthy stock (>= 20)
 SELECT product_id, product_name, price_bdt, stock_qty, prep_minutes
 FROM products
 WHERE is_available = 1
@@ -781,8 +679,6 @@ WHERE is_available = 1
   AND stock_qty >= 20
 ORDER BY price_bdt ASC;
 
--- Q2 [GROUP BY + HAVING]:
--- Revenue and order count per payment method for Paid transactions (> 1,500 BDT total)
 SELECT
     payment_method,
     COUNT(*) AS total_orders,
@@ -794,8 +690,6 @@ GROUP BY payment_method
 HAVING SUM(paid_amount) > 1500.00
 ORDER BY total_revenue_bdt DESC;
 
--- Q3 [INNER JOIN - Multi-Table]:
--- Complete itemized receipt view for Completed orders
 SELECT
     o.token_number,
     u.full_name AS customer_name,
@@ -813,8 +707,6 @@ INNER JOIN categories c  ON p.category_id = c.category_id
 WHERE o.current_status = 'Completed'
 ORDER BY o.order_id ASC, oi.order_item_id ASC;
 
--- Q4 [LEFT JOIN]:
--- List ALL 20 categories and how many products belong to each (highlights empty categories)
 SELECT
     c.category_id,
     c.category_name,
@@ -825,8 +717,6 @@ LEFT JOIN products p ON c.category_id = p.category_id
 GROUP BY c.category_id, c.category_name
 ORDER BY product_count DESC, c.category_id ASC;
 
--- Q5 [RIGHT JOIN]:
--- Audit all products against Completed order items to spot items with 0 completed sales
 SELECT
     p.product_id,
     p.product_name,
@@ -838,8 +728,6 @@ RIGHT JOIN products p ON oi.product_id = p.product_id
 GROUP BY p.product_id, p.product_name, p.price_bdt
 ORDER BY completed_units_sold ASC, p.product_id ASC;
 
--- Q6 [Nested Subquery]:
--- Customers whose total completed spend is above the average customer total spend
 SELECT
     u.user_id,
     u.full_name,
@@ -860,8 +748,6 @@ HAVING SUM(o.total_amount) > (
 )
 ORDER BY lifetime_spend_bdt DESC;
 
--- Q7 [Correlated Subquery]:
--- Find products with an average rating higher than the overall store average rating
 SELECT
     p.product_id,
     p.product_name,
@@ -877,8 +763,6 @@ WHERE (
 )
 ORDER BY product_avg_rating DESC;
 
--- Q8 [VIEW Usage]:
--- Query the pre-built views for active cafe queue and top-rated catalog items
 SELECT product_name, category_name, price_bdt, avg_rating, review_count
 FROM vw_product_catalog_ratings
 WHERE review_count > 0
@@ -890,8 +774,6 @@ FROM vw_order_summary
 WHERE current_status IN ('Placed', 'Preparing', 'Ready')
 ORDER BY created_at ASC;
 
--- Q9 [Order Tracking Audit]:
--- Calculate preparation + service lead time (in minutes) for Completed orders
 SELECT
     o.token_number,
     o.service_type,
@@ -908,26 +790,14 @@ WHERE o.current_status = 'Completed'
 GROUP BY o.order_id, o.token_number, o.service_type
 ORDER BY total_minutes DESC;
 
--- Q10 [TRANSACTION + STORED PROCEDURE Demo - Safe Rollback Example]:
--- Demonstrates transaction atomicity when placing an order and rolling back for test
 START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
 VALUES (1, 'KFL-TEST-999', 'Dine-In', 'T-10', 'Placed', 0.00, 'Transaction rollback demo');
 SET @demo_order_id = LAST_INSERT_ID();
 CALL sp_add_order_item(@demo_order_id, 1, 1);
 SELECT * FROM orders WHERE order_id = @demo_order_id;
-ROLLBACK; -- Undoes test order and stock deduction cleanly
+ROLLBACK;
 
--- Note: To test trg_reviews_before_insert rejection manually in Workbench, run:
--- INSERT INTO reviews (order_id, product_id, customer_id, rating, comment)
--- VALUES (25, 2, 1, 5, 'Should fail because order 25 is still Placed, not Completed');
-
--- ============================================================================
--- PART 2: EP4 INVESTIGATIVE ANALYSIS QUERIES
--- ============================================================================
-
--- EP4-Q1: Which product categories drive the highest revenue and unit volume,
---         and do high-volume categories maintain strong customer ratings (>= 4.5)?
 SELECT
     c.category_name,
     SUM(oi.quantity) AS units_sold,
@@ -943,8 +813,6 @@ WHERE o.current_status = 'Completed'
 GROUP BY c.category_id, c.category_name
 ORDER BY category_revenue_bdt DESC;
 
--- EP4-Q2: How do order volume and average spend differ across Dine-In vs. Takeaway
---         and across cafe time-of-day windows (Morning, Afternoon, Evening Adda)?
 SELECT
     CASE
         WHEN HOUR(created_at) BETWEEN 8  AND 11 THEN 'Morning (08:00-11:59)'
@@ -960,15 +828,3 @@ WHERE current_status = 'Completed'
 GROUP BY time_window, service_type
 ORDER BY FIELD(time_window, 'Morning (08:00-11:59)', 'Afternoon (12:00-16:59)', 'Evening Adda (17:00-23:59)'),
          service_type;
-
--- ============================================================================
--- PART 3: SYSTEM ROLES & PRIVILEGES (Section D - Optional DB Security)
--- ============================================================================
--- Run with an admin/root MySQL account to enforce least-privilege access:
--- CREATE ROLE IF NOT EXISTS 'kafelo_customer', 'kafelo_barista', 'kafelo_admin';
--- GRANT SELECT ON kafelo_db.vw_product_catalog_ratings TO 'kafelo_customer';
--- GRANT SELECT, INSERT ON kafelo_db.reviews TO 'kafelo_customer';
--- GRANT EXECUTE ON PROCEDURE kafelo_db.sp_place_quick_order TO 'kafelo_customer';
--- GRANT SELECT, UPDATE ON kafelo_db.orders TO 'kafelo_barista';
--- GRANT SELECT, UPDATE ON kafelo_db.payments TO 'kafelo_barista';
--- GRANT ALL PRIVILEGES ON kafelo_db.* TO 'kafelo_admin';

@@ -1,11 +1,3 @@
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- Course:  DBMS Lab Mini Project (Group 2: E-Commerce Order Tracking & Review)
--- File:    01_schema.sql
--- Target:  MySQL 8.0+ (Compatible with MySQL Workbench)
--- Notes:   Normalized to 3NF with PK, FK, UNIQUE, CHECK, NOT NULL, and INDEXES
--- ============================================================================
-
 DROP DATABASE IF EXISTS kafelo_db;
 CREATE DATABASE kafelo_db
   CHARACTER SET utf8mb4
@@ -13,9 +5,6 @@ CREATE DATABASE kafelo_db
 
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- 1. USERS: Customers, Baristas, and Cafe Admins
--- ----------------------------------------------------------------------------
 CREATE TABLE users (
     user_id     INT AUTO_INCREMENT PRIMARY KEY,
     full_name   VARCHAR(100) NOT NULL,
@@ -26,18 +15,12 @@ CREATE TABLE users (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ----------------------------------------------------------------------------
--- 2. CATEGORIES: Menu and Take-Home Product Categories
--- ----------------------------------------------------------------------------
 CREATE TABLE categories (
     category_id    INT AUTO_INCREMENT PRIMARY KEY,
     category_name  VARCHAR(80) NOT NULL UNIQUE,
     description    VARCHAR(255) NOT NULL
 );
 
--- ----------------------------------------------------------------------------
--- 3. PRODUCTS: Drinks, Bakery Snacks, and Take-Home Coffee/Tea Items
--- ----------------------------------------------------------------------------
 CREATE TABLE products (
     product_id     INT AUTO_INCREMENT PRIMARY KEY,
     category_id    INT NOT NULL,
@@ -60,9 +43,6 @@ CREATE TABLE products (
     CONSTRAINT chk_products_prep  CHECK (prep_minutes > 0)
 );
 
--- ----------------------------------------------------------------------------
--- 4. ORDERS: In-Cafe Dine-In (Table #) or Counter Takeaway Orders
--- ----------------------------------------------------------------------------
 CREATE TABLE orders (
     order_id        INT AUTO_INCREMENT PRIMARY KEY,
     customer_id     INT NOT NULL,
@@ -86,9 +66,6 @@ CREATE TABLE orders (
     )
 );
 
--- ----------------------------------------------------------------------------
--- 5. ORDER_ITEMS: Line Items (Resolves M:N; stores unit_price snapshot for 3NF)
--- ----------------------------------------------------------------------------
 CREATE TABLE order_items (
     order_item_id  INT AUTO_INCREMENT PRIMARY KEY,
     order_id       INT NOT NULL,
@@ -111,9 +88,6 @@ CREATE TABLE order_items (
     CONSTRAINT chk_items_stock_tracked CHECK (stock_tracked IN (0, 1))
 );
 
--- ----------------------------------------------------------------------------
--- 6. PAYMENTS: 1:1 Payment Record per Order (Local Bangladeshi Methods)
--- ----------------------------------------------------------------------------
 CREATE TABLE payments (
     payment_id      INT AUTO_INCREMENT PRIMARY KEY,
     order_id        INT NOT NULL UNIQUE,
@@ -130,9 +104,6 @@ CREATE TABLE payments (
     CONSTRAINT chk_payments_amount CHECK (paid_amount >= 0)
 );
 
--- ----------------------------------------------------------------------------
--- 7. ORDER_TRACKING: Timestamped Stage History for Live Order Tracking
--- ----------------------------------------------------------------------------
 CREATE TABLE order_tracking (
     tracking_id   INT AUTO_INCREMENT PRIMARY KEY,
     order_id      INT NOT NULL,
@@ -151,9 +122,6 @@ CREATE TABLE order_tracking (
         ON DELETE SET NULL
 );
 
--- ----------------------------------------------------------------------------
--- 8. REVIEWS: Verified Purchase Reviews (Allowed only after Order Completed)
--- ----------------------------------------------------------------------------
 CREATE TABLE reviews (
     review_id    INT AUTO_INCREMENT PRIMARY KEY,
     order_id     INT NOT NULL,
@@ -179,9 +147,6 @@ CREATE TABLE reviews (
     CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 );
 
--- ----------------------------------------------------------------------------
--- PERFORMANCE INDEXES
--- ----------------------------------------------------------------------------
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_orders_status     ON orders(current_status, created_at);
 CREATE INDEX idx_orders_customer   ON orders(customer_id);

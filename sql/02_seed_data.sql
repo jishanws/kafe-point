@@ -1,17 +1,5 @@
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- File:    02_seed_data.sql
--- Purpose: Populate 20+ realistic Bangladeshi-context records in EVERY table.
--- Note:    Run AFTER 01_schema.sql and BEFORE 03_views_triggers_procedures.sql
---          so historical timestamps remain intact.
--- ============================================================================
-
 USE kafelo_db;
 
-
--- ----------------------------------------------------------------------------
--- 1. USERS (22 records: 16 customers, 4 baristas, 2 admins)
--- ----------------------------------------------------------------------------
 INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
 (1,  'Wahid Sadik',       'wahid@kafelo.bd',     '01711000101', 'pass123', 'customer'),
 (2,  'Neela Akter',       'neela@kafelo.bd',     '01711000102', 'pass123', 'customer'),
@@ -36,9 +24,6 @@ INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
 (21, 'ChaGunjan',         'admin@kafelo.bd',     '01911000301', 'admin123', 'admin'),
 (22, 'Samiul Haque',      'manager@kafelo.bd',   '01911000302', 'admin123', 'admin');
 
--- ----------------------------------------------------------------------------
--- 2. CATEGORIES (20 records)
--- ----------------------------------------------------------------------------
 INSERT INTO categories (category_id, category_name, description) VALUES
 (1,  'Hot Espresso',         'Classic espresso-based hot coffee drinks'),
 (2,  'Iced Coffee',          'Chilled espresso layered over ice and milk'),
@@ -61,9 +46,6 @@ INSERT INTO categories (category_id, category_name, description) VALUES
 (19, 'Bottled Concentrates', 'Chilled take-home cold brew concentrate bottles'),
 (20, 'Seasonal Specials',    'Limited-edition festive drinks and treats');
 
--- ----------------------------------------------------------------------------
--- 3. PRODUCTS (30 records across categories; Categories 18-20 left empty for JOIN demos)
--- ----------------------------------------------------------------------------
 INSERT INTO products (product_id, category_id, product_name, description, price_bdt, stock_qty, prep_minutes, is_available) VALUES
 (1,  1,  'Double Espresso',              'Rich double shot pulled from Bandarban dark roast',          95.00, 50, 3, 1),
 (2,  1,  'Classic Cappuccino',           'Velvety steamed milk foam over double espresso',           230.00, 45, 5, 1),
@@ -100,9 +82,6 @@ UPDATE products
 SET track_stock = 0
 WHERE product_id IN (1, 4, 8, 9, 28, 29, 30);
 
--- ----------------------------------------------------------------------------
--- 4. ORDERS (25 records spanning Morning, Afternoon, and Evening Adda)
--- ----------------------------------------------------------------------------
 INSERT INTO orders (order_id, customer_id, token_number, service_type, table_number, current_status, total_amount, special_note, created_at) VALUES
 (1,  1,  'KFL-101', 'Dine-In',  'T-01', 'Completed', 470.00,  'Less ice in latte please',      '2026-12-01 09:15:00'),
 (2,  2,  'KFL-102', 'Takeaway', NULL,   'Completed', 520.00,  'No sugar',                      '2026-12-01 09:40:00'),
@@ -130,9 +109,6 @@ INSERT INTO orders (order_id, customer_id, token_number, service_type, table_num
 (24, 8,  'KFL-124', 'Dine-In',  'T-02', 'Preparing', 600.00,  'No mayo in sandwich',           '2026-12-05 21:25:00'),
 (25, 1,  'KFL-125', 'Takeaway', NULL,   'Placed',    520.00,  NULL,                            '2026-12-05 21:30:00');
 
--- ----------------------------------------------------------------------------
--- 5. ORDER_ITEMS (49 records; totals match orders.total_amount exactly)
--- ----------------------------------------------------------------------------
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (1,  4,  1, 290.00), (1,  14, 1, 180.00),
 (2,  6,  2, 260.00),
@@ -160,9 +136,6 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (24, 9,  2, 140.00), (24, 19, 1, 320.00),
 (25, 2,  1, 230.00), (25, 4,  1, 290.00);
 
--- ----------------------------------------------------------------------------
--- 6. PAYMENTS (25 records, 1:1 with orders)
--- ----------------------------------------------------------------------------
 INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx_reference, paid_at) VALUES
 (1,  'bKash',           'Paid',     470.00,  'BKX-901201', '2026-12-01 09:15:10'),
 (2,  'Nagad',           'Paid',     520.00,  'NGD-441002', '2026-12-01 09:40:15'),
@@ -190,9 +163,6 @@ INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx
 (24, 'Cash at Counter', 'Pending',  600.00,  NULL,         NULL),
 (25, 'Cash at Counter', 'Pending',  520.00,  NULL,         NULL);
 
--- ----------------------------------------------------------------------------
--- 7. ORDER_TRACKING (87 records: full stage progression history)
--- ----------------------------------------------------------------------------
 INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at) VALUES
 (1,  'Placed',    1,  'Order placed from Table T-01',              '2026-12-01 09:15:00'),
 (1,  'Preparing', 17, 'Barista Kamrul started brewing',            '2026-12-01 09:16:30'),
@@ -282,9 +252,6 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (24, 'Preparing', 20, 'Grilling sandwich and heating Tandoori Cha','2026-12-05 21:26:30'),
 (25, 'Placed',    1,  'Takeaway order placed; awaiting barista',   '2026-12-05 21:30:00');
 
--- ----------------------------------------------------------------------------
--- 8. REVIEWS (22 verified reviews from Completed orders 1..18)
--- ----------------------------------------------------------------------------
 INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created_at) VALUES
 (1,  4,  1,  5, 'Best Iced Spanish Latte in Dhanmondi—creamy and balanced!',            '2026-12-01 09:45:00'),
 (1,  14, 1,  4, 'Super flaky butter croissant, tasted great with the latte.',           '2026-12-01 09:46:00'),

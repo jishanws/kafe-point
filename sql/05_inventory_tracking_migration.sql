@@ -1,4 +1,3 @@
--- Apply once to an existing database, then rerun 03_views_triggers_procedures.sql.
 USE kafelo_db;
 
 ALTER TABLE products

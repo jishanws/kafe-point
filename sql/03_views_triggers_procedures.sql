@@ -1,15 +1,5 @@
--- ============================================================================
--- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
--- File:    03_views_triggers_procedures.sql
--- Purpose: Views, Triggers, and Transaction-safe Stored Procedures
--- Note:    Run AFTER 01_schema.sql and 02_seed_data.sql
--- ============================================================================
-
 USE kafelo_db;
 
--- ----------------------------------------------------------------------------
--- VIEW 1: Product Catalog with Live Average Rating and Review Count
--- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_product_catalog_ratings;
 CREATE VIEW vw_product_catalog_ratings AS
 SELECT
@@ -32,9 +22,6 @@ GROUP BY
     p.product_id, p.category_id, c.category_name, p.product_name,
     p.description, p.price_bdt, p.stock_qty, p.track_stock, p.prep_minutes, p.is_available;
 
--- ----------------------------------------------------------------------------
--- VIEW 2: Unified Order & Payment Summary (Used by Tracker & Barista Queue)
--- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_order_summary;
 CREATE VIEW vw_order_summary AS
 SELECT
@@ -56,9 +43,6 @@ FROM orders o
 INNER JOIN users u     ON o.customer_id = u.user_id
 LEFT JOIN payments pay ON o.order_id = pay.order_id;
 
--- ----------------------------------------------------------------------------
--- TRIGGERS: Automated Order Tracking, Stock Restoration & Verified Reviews
--- ----------------------------------------------------------------------------
 DELIMITER $$
 
 DROP TRIGGER IF EXISTS trg_orders_after_insert$$
@@ -93,7 +77,6 @@ BEGIN
             CONCAT('Status updated from ', OLD.current_status, ' to ', NEW.current_status)
         );
 
-        -- Restore stock and refund paid payments when an order is Cancelled
         IF NEW.current_status = 'Cancelled' THEN
             UPDATE products p
             INNER JOIN order_items oi ON p.product_id = oi.product_id
@@ -139,9 +122,6 @@ BEGIN
     END IF;
 END$$
 
--- ----------------------------------------------------------------------------
--- STORED PROCEDURE 1: Add an Order Item & Deduct Stock Atomically
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_add_order_item$$
 CREATE PROCEDURE sp_add_order_item(
     IN p_order_id   INT,
@@ -194,9 +174,6 @@ BEGIN
     WHERE order_id = p_order_id;
 END$$
 
--- ----------------------------------------------------------------------------
--- STORED PROCEDURE 2: Full Transactional Single-Item Checkout (SQL Demo)
--- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_place_quick_order$$
 CREATE PROCEDURE sp_place_quick_order(
     IN  p_customer_id    INT,
