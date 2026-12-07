@@ -1,12 +1,14 @@
 -- ============================================================================
 -- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
 -- File:    02_seed_data.sql
--- Purpose: Populate 20+ realistic Bangladeshi-context records in EVERY table.
+-- Purpose: Insert the coursework sample records into every project table.
 -- Note:    Run AFTER 01_schema.sql and BEFORE 03_views_triggers_procedures.sql
 --          so historical timestamps remain intact.
 -- ============================================================================
 
 USE kafelo_db;
+
+-- Each INSERT lists its columns once; every following (...) is one sample row.
 
 -- ----------------------------------------------------------------------------
 -- 1. USERS (22 records: 16 customers, 4 baristas, 2 admins)
@@ -98,6 +100,7 @@ INSERT INTO products (product_id, category_id, product_name, description, price_
 UPDATE products
 SET track_stock = 0
 WHERE product_id IN (1, 4, 8, 9, 28, 29, 30);
+-- These drinks are made to order, so their stock quantity is not deducted.
 
 -- ----------------------------------------------------------------------------
 -- 4. ORDERS (25 records spanning Morning, Afternoon, and Evening Adda)

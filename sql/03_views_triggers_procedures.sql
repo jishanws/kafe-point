@@ -1,14 +1,14 @@
 -- ============================================================================
 -- Project: KafePoint: An In-Cafe E-Commerce Order Tracking & Review System
 -- File:    03_views_triggers_procedures.sql
--- Purpose: Views, Triggers, and Transaction-safe Stored Procedures
+-- Purpose: Add saved queries and automatic rules used by the application.
 -- Note:    Run AFTER 01_schema.sql and 02_seed_data.sql
 -- ============================================================================
 
 USE kafelo_db;
 
 -- ----------------------------------------------------------------------------
--- VIEW 1: Product Catalog with Live Average Rating and Review Count
+-- VIEW 1: Product details plus the average rating and number of reviews.
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_product_catalog_ratings;
 CREATE VIEW vw_product_catalog_ratings AS
@@ -33,7 +33,7 @@ GROUP BY
     p.description, p.price_bdt, p.stock_qty, p.track_stock, p.prep_minutes, p.is_available;
 
 -- ----------------------------------------------------------------------------
--- VIEW 2: Unified Order & Payment Summary (Used by Tracker & Barista Queue)
+-- VIEW 2: Order, customer, and optional payment details in one result.
 -- ----------------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_order_summary;
 CREATE VIEW vw_order_summary AS
@@ -57,7 +57,7 @@ INNER JOIN users u     ON o.customer_id = u.user_id
 LEFT JOIN payments pay ON o.order_id = pay.order_id;
 
 -- ----------------------------------------------------------------------------
--- TRIGGERS: Automated Order Tracking, Stock Restoration & Verified Reviews
+-- TRIGGERS: Automatically record order changes and enforce review rules.
 -- ----------------------------------------------------------------------------
 DELIMITER $$
 
@@ -66,6 +66,7 @@ CREATE TRIGGER trg_orders_after_insert
 AFTER INSERT ON orders
 FOR EACH ROW
 BEGIN
+    -- Save the initial status so every order has a tracking history.
     INSERT INTO order_tracking (order_id, status_stage, updated_by, note)
     VALUES (
         NEW.order_id,
@@ -84,6 +85,7 @@ CREATE TRIGGER trg_orders_after_update
 AFTER UPDATE ON orders
 FOR EACH ROW
 BEGIN
+    -- Add history only when the status actually changes.
     IF OLD.current_status <> NEW.current_status THEN
         INSERT INTO order_tracking (order_id, status_stage, updated_by, note)
         VALUES (
@@ -112,6 +114,7 @@ CREATE TRIGGER trg_reviews_before_insert
 BEFORE INSERT ON reviews
 FOR EACH ROW
 BEGIN
+    -- Confirm ownership, completion, and product purchase before saving a review.
     DECLARE v_order_status VARCHAR(20);
     DECLARE v_item_exists  INT DEFAULT 0;
 
@@ -140,7 +143,7 @@ BEGIN
 END$$
 
 -- ----------------------------------------------------------------------------
--- STORED PROCEDURE 1: Add an Order Item & Deduct Stock Atomically
+-- PROCEDURE 1: Add one item, safely deduct stock, and update the order total.
 -- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_add_order_item$$
 CREATE PROCEDURE sp_add_order_item(
@@ -149,6 +152,7 @@ CREATE PROCEDURE sp_add_order_item(
     IN p_quantity   INT
 )
 BEGIN
+    -- Variables hold the product details read from the database.
     DECLARE v_price     DECIMAL(10, 2);
     DECLARE v_stock     INT;
     DECLARE v_available TINYINT(1);
@@ -159,6 +163,7 @@ BEGIN
             SET MESSAGE_TEXT = 'Quantity must be greater than zero.';
     END IF;
 
+    -- Lock the product row so concurrent orders cannot use the same stock.
     SELECT price_bdt, stock_qty, is_available, track_stock
     INTO v_price, v_stock, v_available, v_track_stock
     FROM products
@@ -195,7 +200,7 @@ BEGIN
 END$$
 
 -- ----------------------------------------------------------------------------
--- STORED PROCEDURE 2: Full Transactional Single-Item Checkout (SQL Demo)
+-- PROCEDURE 2: Demonstrate a complete one-product checkout in one transaction.
 -- ----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_place_quick_order$$
 CREATE PROCEDURE sp_place_quick_order(
@@ -211,6 +216,7 @@ CREATE PROCEDURE sp_place_quick_order(
     OUT p_token_number   VARCHAR(20)
 )
 BEGIN
+    -- On any SQL error, undo all work and pass the error back to the caller.
     DECLARE v_total DECIMAL(10, 2);
     DECLARE v_pay_status VARCHAR(20);
 
@@ -220,7 +226,7 @@ BEGIN
         RESIGNAL;
     END;
 
-    START TRANSACTION;
+    START TRANSACTION; -- Begin the all-or-nothing checkout
 
     SET p_token_number = CONCAT('KFL-', FLOOR(1000 + RAND() * 8999));
 
@@ -245,7 +251,7 @@ BEGIN
         IF(v_pay_status = 'Paid', NOW(), NULL)
     );
 
-    COMMIT;
+    COMMIT; -- Keep the order, item, stock change, and payment together
 END$$
 
 DELIMITER ;
