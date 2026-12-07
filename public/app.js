@@ -80,8 +80,6 @@ function isSameLocalDay(value, refDate) {
 }
 
 function displayStatus(status) {
-  if (status === 'Ready') return 'Preparing';
-  if (status === 'Completed') return 'Delivered';
   return status;
 }
 
@@ -592,7 +590,7 @@ async function selectOrder(orderId) {
   }
 
   const { order, items, tracking } = detail;
-  const stages = ['Placed', 'Preparing', 'Delivered'];
+  const stages = ['Placed', 'Preparing', 'Ready', 'Completed'];
   const statusLabel = displayStatus(order.current_status);
   const activeIdx = stages.indexOf(statusLabel);
 
@@ -641,7 +639,7 @@ async function selectOrder(orderId) {
                  </label>
                  <button type="submit" class="small-btn">Post Review</button>
                </form>`
-        ) : '<small class="empty-note">Review unlocks once order is Delivered.</small>'}
+        ) : '<small class="empty-note">Review unlocks once order is Completed.</small>'}
       </div>
     `).join('')}
 
@@ -750,7 +748,7 @@ async function activateStaffView(viewName) {
 async function loadBaristaQueue() {
   const allOrders = await api('/api/orders?scope=all');
   const activeOrders = allOrders.filter(o => ['Placed', 'Preparing', 'Ready'].includes(o.current_status));
-  const nextMap = { Placed: 'Preparing', Preparing: 'Completed', Ready: 'Completed' };
+  const nextMap = { Placed: 'Preparing', Preparing: 'Ready', Ready: 'Completed' };
   const wrap = document.getElementById('baristaQueue');
 
   renderDayGroupedOrders(wrap, activeOrders, 'No active orders in queue.', 'Older active orders', o => {
@@ -771,7 +769,7 @@ async function loadBaristaQueue() {
         ${o.item_summary ? `<small class="empty-note order-items-summary">${esc(o.item_summary)}</small>` : ''}
         <div class="order-actions">
           ${nextStage ? `<button type="button" class="primary-btn" data-adv="${o.order_id}" data-next="${nextStage}">
-            ${o.current_status === 'Placed' ? 'Confirm & Start Preparing' : 'Mark Delivered'}
+            ${o.current_status === 'Placed' ? 'Confirm & Start Preparing' : o.current_status === 'Preparing' ? 'Mark Ready' : 'Mark Completed'}
           </button>` : ''}
           <button type="button" class="ghost-btn" data-adv="${o.order_id}" data-next="Cancelled">Cancel</button>
         </div>
@@ -791,7 +789,7 @@ async function loadBaristaQueue() {
           body: JSON.stringify({ status: btn.dataset.next })
         });
         showToast(btn.dataset.next === 'Completed'
-          ? 'Order marked delivered. Switch to the customer account to leave a review.'
+          ? 'Order marked completed. Switch to the customer account to leave a review.'
           : `Order updated to ${btn.dataset.next}`);
         await Promise.all([loadBaristaQueue(), loadMenu()]);
       } catch (err) {

@@ -549,8 +549,8 @@ app.patch('/api/orders/:id/status', async (req, res) => {
     if (!orderId) return res.status(400).json({ error: 'Invalid order ID.' });
 
     const { status } = req.body || {};
-    const nextStage = { Placed: 'Preparing', Preparing: 'Completed', Ready: 'Completed' };
-    if (!['Preparing', 'Completed', 'Cancelled'].includes(status)) {
+    const nextStage = { Placed: 'Preparing', Preparing: 'Ready', Ready: 'Completed' };
+    if (!['Preparing', 'Ready', 'Completed', 'Cancelled'].includes(status)) {
       return res.status(400).json({ error: 'Invalid order status.' });
     }
 
