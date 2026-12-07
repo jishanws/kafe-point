@@ -146,7 +146,6 @@ CREATE TABLE reviews (
     CONSTRAINT uq_verified_review UNIQUE (order_id, product_id, customer_id),
     CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 );
-
 USE kafepoint_db;
 
 INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
@@ -168,8 +167,6 @@ INSERT INTO users (user_id, full_name, email, phone, password, role) VALUES
 (16, 'Ritu Barua',        'ritu@kafepoint.bd',      '01711000116', 'pass123', 'customer'),
 (17, 'Kamrul Hasan',      'kamrul@kafepoint.bd',    '01811000201', 'barista123', 'barista'),
 (18, 'Nishat Tasnim',     'nishat@kafepoint.bd',    '01811000202', 'barista123', 'barista'),
-(19, 'Shakib Alom',       'shakib@kafepoint.bd',    '01811000203', 'barista123', 'barista'),
-(20, 'Sumaiya Afrin',     'sumaiya@kafepoint.bd',   '01811000204', 'barista123', 'barista'),
 (21, 'ChaGunjan',         'admin@kafepoint.bd',     '01911000301', 'admin123', 'admin'),
 (22, 'Samiul Haque',      'manager@kafepoint.bd',   '01911000302', 'admin123', 'admin');
 
@@ -219,10 +216,8 @@ INSERT INTO products (product_id, category_id, product_name, description, price_
 (21, 14, 'Bandarban Arabica Beans 250g', 'Medium-roast whole beans grown in Bangladesh hills',     750.00, 15, 2, 1),
 (22, 15, 'Dhaka Morning Drip Pack (10s)','Convenient single-cup filter bags for travel or office', 480.00, 20, 2, 1),
 (23, 16, 'Srimangal Orthodox Tea Tin',   'Aromatic whole-leaf black tea packed in 150g tin',       420.00, 18, 2, 1),
-(24, 17, 'Ceramic Pour-Over Dripper',    'Matte terracotta V60-style ceramic dripper cone',        950.00, 10, 2, 1),
 (25, 10, 'Chicken Singara',              'Crisp pastry filled with spiced chicken and potato',       35.00, 30, 4, 1),
 (26, 10, 'Vegetable Chop',               'Golden crumb-coated patty with potato and seasonal veg',   30.00, 30, 4, 1),
-(27, 10, 'Beef Shami Kebab',             'Spiced beef and lentil kebab, pan-fried until crisp',     140.00, 25, 5, 1),
 (28,  8, 'Black Coffee',                 'Plain brewed coffee served without milk',                  75.00, 30, 4, 1),
 (29,  5, 'Green Tea',                    'Light green tea brewed from tea leaves',                   45.00, 30, 3, 1),
 (30,  4, 'Rong Cha (Plain Tea)',         'Plain black tea brewed without milk',                      25.00, 40, 3, 1);
@@ -250,13 +245,8 @@ INSERT INTO orders (order_id, customer_id, token_number, service_type, table_num
 (16, 14, 'KFL-116', 'Takeaway', NULL,   'Completed', 660.00,  'Gift wrap tea tin if possible', '2026-12-04 19:30:00'),
 (17, 15, 'KFL-117', 'Dine-In',  'T-02', 'Completed', 640.00,  'Medium brew strength',          '2026-12-04 20:00:00'),
 (18, 16, 'KFL-118', 'Dine-In',  'T-06', 'Completed', 710.00,  'Warm the brownies',             '2026-12-04 20:45:00'),
-(19, 3,  'KFL-119', 'Takeaway', NULL,   'Cancelled', 950.00,  'Wanted black color instead',    '2026-12-05 14:45:00'),
-(20, 4,  'KFL-120', 'Dine-In',  'T-03', 'Cancelled', 480.00,  'Friend had to leave early',     '2026-12-05 18:50:00'),
 (21, 5,  'KFL-121', 'Dine-In',  'T-05', 'Ready',     550.00,  'Extra tissue at table',         '2026-12-05 21:05:00'),
-(22, 6,  'KFL-122', 'Takeaway', NULL,   'Ready',     390.00,  'Double cup for hot cha',        '2026-12-05 21:12:00'),
-(23, 7,  'KFL-123', 'Dine-In',  'T-07', 'Preparing', 610.00,  NULL,                            '2026-12-05 21:20:00'),
-(24, 8,  'KFL-124', 'Dine-In',  'T-02', 'Preparing', 600.00,  'No mayo in sandwich',           '2026-12-05 21:25:00'),
-(25, 1,  'KFL-125', 'Takeaway', NULL,   'Placed',    520.00,  NULL,                            '2026-12-05 21:30:00');
+(22, 6,  'KFL-122', 'Takeaway', NULL,   'Ready',     390.00,  'Double cup for hot cha',        '2026-12-05 21:12:00');
 
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (1,  4,  1, 290.00), (1,  14, 1, 180.00),
@@ -277,13 +267,8 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 (16, 23, 1, 420.00), (16, 8,  2, 120.00),
 (17, 13, 1, 280.00), (17, 14, 2, 180.00),
 (18, 4,  1, 290.00), (18, 17, 2, 210.00),
-(19, 24, 1, 950.00),
-(20, 11, 1, 340.00), (20, 20, 1, 140.00),
 (21, 4,  1, 290.00), (21, 15, 1, 260.00),
-(22, 8,  2, 120.00), (22, 16, 1, 150.00),
-(23, 6,  1, 260.00), (23, 18, 1, 350.00),
-(24, 9,  2, 140.00), (24, 19, 1, 320.00),
-(25, 2,  1, 230.00), (25, 4,  1, 290.00);
+(22, 8,  2, 120.00), (22, 16, 1, 150.00);
 
 INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx_reference, paid_at) VALUES
 (1,  'bKash',           'Paid',     470.00,  'BKX-901201', '2026-12-01 09:15:10'),
@@ -304,13 +289,8 @@ INSERT INTO payments (order_id, payment_method, payment_status, paid_amount, trx
 (16, 'Nagad',           'Paid',     660.00,  'NGD-441016', '2026-12-04 19:30:10'),
 (17, 'bKash',           'Paid',     640.00,  'BKX-901217', '2026-12-04 20:00:14'),
 (18, 'Cash at Counter', 'Paid',     710.00,  NULL,         '2026-12-04 20:58:00'),
-(19, 'bKash',           'Refunded', 950.00,  'BKX-901219', '2026-12-05 14:45:10'),
-(20, 'Cash at Counter', 'Pending',  480.00,  NULL,         NULL),
 (21, 'bKash',           'Paid',     550.00,  'BKX-901221', '2026-12-05 21:05:10'),
-(22, 'Nagad',           'Paid',     390.00,  'NGD-441022', '2026-12-05 21:12:15'),
-(23, 'bKash',           'Paid',     610.00,  'BKX-901223', '2026-12-05 21:20:08'),
-(24, 'Cash at Counter', 'Pending',  600.00,  NULL,         NULL),
-(25, 'Cash at Counter', 'Pending',  520.00,  NULL,         NULL);
+(22, 'Nagad',           'Paid',     390.00,  'NGD-441022', '2026-12-05 21:12:15');
 
 INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at) VALUES
 (1,  'Placed',    1,  'Order placed from Table T-01',              '2026-12-01 09:15:00'),
@@ -326,13 +306,13 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (3,  'Ready',     17, 'Tray ready for Table T-04',                 '2026-12-01 10:17:00'),
 (3,  'Completed', 17, 'Served and counter payment settled',        '2026-12-01 10:25:00'),
 (4,  'Placed',    4,  'Order placed from Table T-02',              '2026-12-01 10:55:00'),
-(4,  'Preparing', 19, 'Steaming cappuccino and plating brownie',   '2026-12-01 10:56:00'),
-(4,  'Ready',     19, 'Ready for Table T-02',                      '2026-12-01 11:01:00'),
-(4,  'Completed', 19, 'Delivered to table',                        '2026-12-01 11:03:00'),
+(4,  'Preparing', 18, 'Steaming cappuccino and plating brownie',   '2026-12-01 10:56:00'),
+(4,  'Ready',     18, 'Ready for Table T-02',                      '2026-12-01 11:01:00'),
+(4,  'Completed', 18, 'Delivered to table',                        '2026-12-01 11:03:00'),
 (5,  'Placed',    5,  'Takeaway order placed via KafePoint',      '2026-12-01 11:20:00'),
-(5,  'Preparing', 20, 'Pulling espresso shot and boxing cookies',  '2026-12-01 11:21:00'),
-(5,  'Ready',     20, 'Ready at Pickup Counter',                   '2026-12-01 11:24:30'),
-(5,  'Completed', 20, 'Picked up at counter',                      '2026-12-01 11:26:00'),
+(5,  'Preparing', 17, 'Pulling espresso shot and boxing cookies',  '2026-12-01 11:21:00'),
+(5,  'Ready',     17, 'Ready at Pickup Counter',                   '2026-12-01 11:24:30'),
+(5,  'Completed', 17, 'Picked up at counter',                      '2026-12-01 11:26:00'),
 (6,  'Placed',    6,  'Order placed from Table T-06',              '2026-12-02 12:30:00'),
 (6,  'Preparing', 18, 'Grilling club sandwich and shaking latte',  '2026-12-02 12:31:30'),
 (6,  'Ready',     18, 'Ready for Table T-06',                      '2026-12-02 12:40:00'),
@@ -342,13 +322,13 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (7,  'Ready',     17, 'Ready for Table T-03',                      '2026-12-02 13:21:00'),
 (7,  'Completed', 17, 'Served to table',                           '2026-12-02 13:28:00'),
 (8,  'Placed',    8,  'Takeaway order placed via KafePoint',      '2026-12-02 14:05:00'),
-(8,  'Preparing', 19, 'Grinding Bandarban beans for French press', '2026-12-02 14:06:30'),
-(8,  'Ready',     19, 'Bagged and ready at Pickup Counter',        '2026-12-02 14:10:00'),
-(8,  'Completed', 19, 'Handed over to customer',                   '2026-12-02 14:12:00'),
+(8,  'Preparing', 18, 'Grinding Bandarban beans for French press', '2026-12-02 14:06:30'),
+(8,  'Ready',     18, 'Bagged and ready at Pickup Counter',        '2026-12-02 14:10:00'),
+(8,  'Completed', 18, 'Handed over to customer',                   '2026-12-02 14:12:00'),
 (9,  'Placed',    9,  'Order placed from Table T-05',              '2026-12-02 15:10:00'),
-(9,  'Preparing', 20, 'Blending two Dark Mocha Frappes',           '2026-12-02 15:12:00'),
-(9,  'Ready',     20, 'Ready for Table T-05',                      '2026-12-02 15:18:30'),
-(9,  'Completed', 20, 'Served to table',                           '2026-12-02 15:20:00'),
+(9,  'Preparing', 17, 'Blending two Dark Mocha Frappes',           '2026-12-02 15:12:00'),
+(9,  'Ready',     17, 'Ready for Table T-05',                      '2026-12-02 15:18:30'),
+(9,  'Completed', 17, 'Served to table',                           '2026-12-02 15:20:00'),
 (10, 'Placed',    10, 'Order placed from Table T-08',              '2026-12-02 15:45:00'),
 (10, 'Preparing', 18, 'Whisking ceremonial matcha',                '2026-12-02 15:46:30'),
 (10, 'Ready',     18, 'Ready for Table T-08',                      '2026-12-02 15:52:00'),
@@ -358,13 +338,13 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (11, 'Ready',     17, 'Ready for Table T-04',                      '2026-12-03 17:24:00'),
 (11, 'Completed', 17, 'Served to table',                           '2026-12-03 17:26:00'),
 (12, 'Placed',    11, 'Order placed from Table T-07',              '2026-12-03 17:40:00'),
-(12, 'Preparing', 19, 'Shaking two Iced Spanish Lattes',           '2026-12-03 17:42:00'),
-(12, 'Ready',     19, 'Ready for Table T-07',                      '2026-12-03 17:48:00'),
-(12, 'Completed', 19, 'Served to table',                           '2026-12-03 17:50:00'),
+(12, 'Preparing', 18, 'Shaking two Iced Spanish Lattes',           '2026-12-03 17:42:00'),
+(12, 'Ready',     18, 'Ready for Table T-07',                      '2026-12-03 17:48:00'),
+(12, 'Completed', 18, 'Served to table',                           '2026-12-03 17:50:00'),
 (13, 'Placed',    12, 'Takeaway order placed via KafePoint',      '2026-12-03 18:10:00'),
-(13, 'Preparing', 20, 'Packing drip box and preparing cold brew',  '2026-12-03 18:11:30'),
-(13, 'Ready',     20, 'Ready at Pickup Counter',                   '2026-12-03 18:16:00'),
-(13, 'Completed', 20, 'Picked up by customer',                     '2026-12-03 18:18:00'),
+(13, 'Preparing', 17, 'Packing drip box and preparing cold brew',  '2026-12-03 18:11:30'),
+(13, 'Ready',     17, 'Ready at Pickup Counter',                   '2026-12-03 18:16:00'),
+(13, 'Completed', 17, 'Picked up by customer',                     '2026-12-03 18:18:00'),
 (14, 'Placed',    13, 'Order placed from Table T-01',              '2026-12-03 18:35:00'),
 (14, 'Preparing', 18, 'Making Caramel Macchiatos and puffs',       '2026-12-03 18:37:00'),
 (14, 'Ready',     18, 'Ready for Table T-01',                      '2026-12-03 18:45:00'),
@@ -374,32 +354,23 @@ INSERT INTO order_tracking (order_id, status_stage, updated_by, note, updated_at
 (15, 'Ready',     17, 'Ready for Table T-09',                      '2026-12-04 19:16:00'),
 (15, 'Completed', 17, 'Served to table',                           '2026-12-04 19:18:00'),
 (16, 'Placed',    14, 'Takeaway order placed via KafePoint',      '2026-12-04 19:30:00'),
-(16, 'Preparing', 19, 'Brewing Malai Cha and packing tea tin',     '2026-12-04 19:31:30'),
-(16, 'Ready',     19, 'Ready at Pickup Counter',                   '2026-12-04 19:37:00'),
-(16, 'Completed', 19, 'Picked up by customer',                     '2026-12-04 19:39:00'),
+(16, 'Preparing', 18, 'Brewing Malai Cha and packing tea tin',     '2026-12-04 19:31:30'),
+(16, 'Ready',     18, 'Ready at Pickup Counter',                   '2026-12-04 19:37:00'),
+(16, 'Completed', 18, 'Picked up by customer',                     '2026-12-04 19:39:00'),
 (17, 'Placed',    15, 'Order placed from Table T-02',              '2026-12-04 20:00:00'),
-(17, 'Preparing', 20, 'Hand-pouring Bandarban V60 coffee',         '2026-12-04 20:02:00'),
-(17, 'Ready',     20, 'Ready for Table T-02',                      '2026-12-04 20:10:00'),
-(17, 'Completed', 20, 'Served to table',                           '2026-12-04 20:12:00'),
+(17, 'Preparing', 17, 'Hand-pouring Bandarban V60 coffee',         '2026-12-04 20:02:00'),
+(17, 'Ready',     17, 'Ready for Table T-02',                      '2026-12-04 20:10:00'),
+(17, 'Completed', 17, 'Served to table',                           '2026-12-04 20:12:00'),
 (18, 'Placed',    16, 'Order placed from Table T-06',              '2026-12-04 20:45:00'),
 (18, 'Preparing', 18, 'Warming brownies and pouring latte',        '2026-12-04 20:47:00'),
 (18, 'Ready',     18, 'Ready for Table T-06',                      '2026-12-04 20:53:00'),
 (18, 'Completed', 18, 'Served and cash collected',                 '2026-12-04 20:58:00'),
-(19, 'Placed',    3,  'Takeaway gear order placed',                '2026-12-05 14:45:00'),
-(19, 'Cancelled', 3,  'Cancelled by customer; bKash refunded',     '2026-12-05 14:47:00'),
-(20, 'Placed',    4,  'Order placed from Table T-03',              '2026-12-05 18:50:00'),
-(20, 'Cancelled', 4,  'Cancelled before prep started',             '2026-12-05 18:51:30'),
 (21, 'Placed',    5,  'Order placed from Table T-05',              '2026-12-05 21:05:00'),
 (21, 'Preparing', 17, 'Shaking Iced Spanish Latte',                '2026-12-05 21:06:30'),
 (21, 'Ready',     17, 'Ready to serve at Table T-05',              '2026-12-05 21:11:00'),
 (22, 'Placed',    6,  'Takeaway order placed via KafePoint',      '2026-12-05 21:12:00'),
 (22, 'Preparing', 18, 'Pouring Malai Cha and packing puff',        '2026-12-05 21:13:00'),
-(22, 'Ready',     18, 'Ready at Pickup Counter',                   '2026-12-05 21:18:00'),
-(23, 'Placed',    7,  'Order placed from Table T-07',              '2026-12-05 21:20:00'),
-(23, 'Preparing', 19, 'Plating Basque Cheesecake and cold brew',   '2026-12-05 21:21:30'),
-(24, 'Placed',    8,  'Order placed from Table T-02',              '2026-12-05 21:25:00'),
-(24, 'Preparing', 20, 'Grilling sandwich and heating Tandoori Cha','2026-12-05 21:26:30'),
-(25, 'Placed',    1,  'Takeaway order placed; awaiting barista',   '2026-12-05 21:30:00');
+(22, 'Ready',     18, 'Ready at Pickup Counter',                   '2026-12-05 21:18:00');
 
 INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created_at) VALUES
 (1,  4,  1,  5, 'Best Iced Spanish Latte in Dhanmondi—creamy and balanced!',            '2026-12-01 09:45:00'),
@@ -424,7 +395,6 @@ INSERT INTO reviews (order_id, product_id, customer_id, rating, comment, created
 (13, 22, 12, 4, 'Drip bags are super convenient for office mornings.',                  '2026-12-04 10:00:00'),
 (15, 12, 2,  5, 'Hazelnut Oat Latte is great for dairy-free coffee lovers.',            '2026-12-04 19:50:00'),
 (17, 13, 15, 5, 'Clean citrus notes in the Bandarban V60 pour over.',                   '2026-12-04 20:40:00');
-
 USE kafepoint_db;
 
 DROP VIEW IF EXISTS vw_order_summary;
@@ -507,7 +477,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 USE kafepoint_db;
 
 SELECT 'users'          AS table_name, COUNT(*) AS row_count FROM users
@@ -596,53 +565,11 @@ HAVING SUM(o.total_amount) > (
 )
 ORDER BY lifetime_spend_bdt DESC;
 
-SELECT
-    p.product_id,
-    p.product_name,
-    ROUND((SELECT AVG(r2.rating) FROM reviews r2 WHERE r2.product_id = p.product_id), 2) AS product_avg_rating,
-    (SELECT COUNT(*) FROM reviews r3 WHERE r3.product_id = p.product_id) AS review_count
-FROM products p
-WHERE (
-    SELECT AVG(r2.rating)
-    FROM reviews r2
-    WHERE r2.product_id = p.product_id
-) > (
-    SELECT AVG(rating) FROM reviews
-)
-ORDER BY product_avg_rating DESC;
-
-SELECT p.product_name, c.category_name, p.price_bdt,
-       ROUND(COALESCE(AVG(r.rating), 0), 2) AS avg_rating,
-       COUNT(r.review_id) AS review_count
-FROM products p
-INNER JOIN categories c ON p.category_id = c.category_id
-LEFT JOIN reviews r ON p.product_id = r.product_id
-GROUP BY p.product_id, p.product_name, c.category_name, p.price_bdt
-HAVING COUNT(r.review_id) > 0
-ORDER BY avg_rating DESC, review_count DESC
-LIMIT 10;
-
 SELECT token_number, customer_name, service_type, table_number,
        current_status, total_amount, payment_status
 FROM vw_order_summary
 WHERE current_status IN ('Placed', 'Preparing', 'Ready')
 ORDER BY created_at ASC;
-
-SELECT
-    o.token_number,
-    o.service_type,
-    MIN(CASE WHEN ot.status_stage = 'Placed'    THEN ot.updated_at END) AS placed_at,
-    MAX(CASE WHEN ot.status_stage = 'Completed' THEN ot.updated_at END) AS completed_at,
-    TIMESTAMPDIFF(
-        MINUTE,
-        MIN(CASE WHEN ot.status_stage = 'Placed'    THEN ot.updated_at END),
-        MAX(CASE WHEN ot.status_stage = 'Completed' THEN ot.updated_at END)
-    ) AS total_minutes
-FROM orders o
-INNER JOIN order_tracking ot ON o.order_id = ot.order_id
-WHERE o.current_status = 'Completed'
-GROUP BY o.order_id, o.token_number, o.service_type
-ORDER BY total_minutes DESC;
 
 START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)

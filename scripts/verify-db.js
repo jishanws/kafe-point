@@ -23,6 +23,26 @@ async function verifyDatabase() {
       throw new Error(`Expected >= 20 rows in ${row.table_name}, got ${row.row_count}`);
     }
   }
+
+  const [objects] = await pool.query(`
+    SELECT 'view' AS object_type, COUNT(*) AS object_count
+    FROM information_schema.views
+    WHERE table_schema = DATABASE() AND table_name = 'vw_order_summary'
+    UNION ALL
+    SELECT 'trigger', COUNT(*)
+    FROM information_schema.triggers
+    WHERE trigger_schema = DATABASE() AND trigger_name = 'trg_check_review'
+    UNION ALL
+    SELECT 'procedure', COUNT(*)
+    FROM information_schema.routines
+    WHERE routine_schema = DATABASE() AND routine_name = 'sp_add_order_item'
+      AND routine_type = 'PROCEDURE'
+  `);
+  console.log('Checking required SQL objects...');
+  console.table(objects);
+  if (objects.some(object => object.object_count !== 1)) {
+    throw new Error('A required view, trigger, or procedure is missing.');
+  }
 }
 
 async function verifyApi() {

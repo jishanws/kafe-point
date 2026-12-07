@@ -64,12 +64,12 @@ Open `deliverables/kafepoint_schema.mwb` in MySQL Workbench. It contains the eig
 ```bash
 npm install
 cp .env.example .env   # Edit DB_USER / DB_PASSWORD if needed
-npm run db:init        # Loads the schema, seed data, and course SQL examples
+npm run db:init        # Creates the schema and loads sample data and database features
 npm run db:verify      # Verifies table row counts and API endpoints
 npm start
 ```
 Open `http://localhost:3000` in your browser.  
-Use **Sign In / Demo** to choose one of four customer accounts (**Wahid Sadik**, **Neela Akter**, **Tulshi Das Ghosh**, or **Riyajul Jannat**) or the **ChaGunjan** admin account. Place an order as a customer; switching to the admin opens the active order queue. Advance the order through **Preparing** and **Delivered**, then switch back to that customer to post a verified review.
+Use **Sign In / Demo** to choose one of four customer accounts (**Wahid Sadik**, **Neela Akter**, **Tulshi Das Ghosh**, or **Riyajul Jannat**) or the **ChaGunjan** admin account. Place an order as a customer; switching to the admin opens the active order queue. Advance the order through **Preparing → Ready → Completed**, then switch back to that customer to post a verified review.
 
 The live UI captures are in `deliverables/screenshots/`. The PDF source is `docs/REPORT.html`; regenerate it with Chromium using:
 

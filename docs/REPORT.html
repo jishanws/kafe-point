@@ -258,7 +258,7 @@ CREATE TABLE reviews (
 );</pre>
 
   <h2>3. SQL Implementation, Complex Queries &amp; Sample Output (EP1, EP2)</h2>
-  <p>Every table is populated with <strong>20+ realistic Bangladeshi records</strong> (<code>users</code>: 22, <code>categories</code>: 20, <code>products</code>: 24, <code>orders</code>: 25, <code>order_items</code>: 49, <code>payments</code>: 25, <code>order_tracking</code>: 87, <code>reviews</code>: 22). Below are key queries from <code>04_queries_ep4_roles.sql</code> and their outputs.</p>
+  <p>Every table meets the required 20-record minimum (<code>users</code>: 20, <code>categories</code>: 20, <code>products</code>: 28, <code>orders</code>: 20, <code>order_items</code>: 40, <code>payments</code>: 20, <code>order_tracking</code>: 78, <code>reviews</code>: 22). Below are key queries from <code>04_queries_ep4_roles.sql</code> and their outputs.</p>
 
   <div class="two-col">
     <div>
@@ -273,7 +273,7 @@ ORDER BY total_revenue_bdt DESC;</pre>
       <table>
         <thead><tr><th>payment_method</th><th>orders</th><th>revenue_bdt</th><th>avg_ticket</th></tr></thead>
         <tbody>
-          <tr><td>bKash</td><td>9</td><td>5,320.00</td><td>591.11</td></tr>
+          <tr><td>bKash</td><td>8</td><td>4,710.00</td><td>588.75</td></tr>
           <tr><td>Nagad</td><td>5</td><td>3,390.00</td><td>678.00</td></tr>
           <tr><td>Cash at Counter</td><td>4</td><td>2,610.00</td><td>652.50</td></tr>
           <tr><td>Card</td><td>3</td><td>2,225.00</td><td>741.67</td></tr>
@@ -321,10 +321,10 @@ ORDER BY items ASC LIMIT 4;</pre>
       <table>
         <thead><tr><th>category_name</th><th>items</th></tr></thead>
         <tbody>
+          <tr><td>Brewing Gear</td><td>0</td></tr>
           <tr><td>Flavored Syrups</td><td>0</td></tr>
           <tr><td>Bottled Concentrates</td><td>0</td></tr>
           <tr><td>Seasonal Specials</td><td>0</td></tr>
-          <tr><td>Cold Brew</td><td>2</td></tr>
         </tbody>
       </table>
     </div>
@@ -341,9 +341,9 @@ ORDER BY sold ASC LIMIT 3;</pre>
       <table>
         <thead><tr><th>product_name</th><th>sold</th></tr></thead>
         <tbody>
-          <tr><td>Ceramic Pour-Over Dripper</td><td>0</td></tr>
-          <tr><td>Double Espresso</td><td>1</td></tr>
-          <tr><td>Cafe Americano</td><td>1</td></tr>
+          <tr><td>Chicken Singara</td><td>0</td></tr>
+          <tr><td>Vegetable Chop</td><td>0</td></tr>
+          <tr><td>Black Coffee</td><td>0</td></tr>
         </tbody>
       </table>
     </div>

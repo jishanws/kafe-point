@@ -22,8 +22,8 @@ consistent.
 
 1. Sign in as a customer and place an order. The API writes the order, items,
    payment, and first tracking row.
-2. Sign in as ChaGunjan and advance the order. The API updates the order status
-   and adds a tracking row.
+2. Sign in as ChaGunjan and move the order through Preparing, Ready, and
+   Completed. Each change updates the order and adds a tracking row.
 3. Return to the customer account and review a product from the completed
    order. The API checks the order and product before saving the review.
 

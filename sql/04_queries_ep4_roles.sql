@@ -86,53 +86,11 @@ HAVING SUM(o.total_amount) > (
 )
 ORDER BY lifetime_spend_bdt DESC;
 
-SELECT
-    p.product_id,
-    p.product_name,
-    ROUND((SELECT AVG(r2.rating) FROM reviews r2 WHERE r2.product_id = p.product_id), 2) AS product_avg_rating,
-    (SELECT COUNT(*) FROM reviews r3 WHERE r3.product_id = p.product_id) AS review_count
-FROM products p
-WHERE (
-    SELECT AVG(r2.rating)
-    FROM reviews r2
-    WHERE r2.product_id = p.product_id
-) > (
-    SELECT AVG(rating) FROM reviews
-)
-ORDER BY product_avg_rating DESC;
-
-SELECT p.product_name, c.category_name, p.price_bdt,
-       ROUND(COALESCE(AVG(r.rating), 0), 2) AS avg_rating,
-       COUNT(r.review_id) AS review_count
-FROM products p
-INNER JOIN categories c ON p.category_id = c.category_id
-LEFT JOIN reviews r ON p.product_id = r.product_id
-GROUP BY p.product_id, p.product_name, c.category_name, p.price_bdt
-HAVING COUNT(r.review_id) > 0
-ORDER BY avg_rating DESC, review_count DESC
-LIMIT 10;
-
 SELECT token_number, customer_name, service_type, table_number,
        current_status, total_amount, payment_status
 FROM vw_order_summary
 WHERE current_status IN ('Placed', 'Preparing', 'Ready')
 ORDER BY created_at ASC;
-
-SELECT
-    o.token_number,
-    o.service_type,
-    MIN(CASE WHEN ot.status_stage = 'Placed'    THEN ot.updated_at END) AS placed_at,
-    MAX(CASE WHEN ot.status_stage = 'Completed' THEN ot.updated_at END) AS completed_at,
-    TIMESTAMPDIFF(
-        MINUTE,
-        MIN(CASE WHEN ot.status_stage = 'Placed'    THEN ot.updated_at END),
-        MAX(CASE WHEN ot.status_stage = 'Completed' THEN ot.updated_at END)
-    ) AS total_minutes
-FROM orders o
-INNER JOIN order_tracking ot ON o.order_id = ot.order_id
-WHERE o.current_status = 'Completed'
-GROUP BY o.order_id, o.token_number, o.service_type
-ORDER BY total_minutes DESC;
 
 START TRANSACTION;
 INSERT INTO orders (customer_id, token_number, service_type, table_number, current_status, total_amount, special_note)
