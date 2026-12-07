@@ -76,11 +76,29 @@ function canPlaceOrders() {
 // ----------------------------------------------------------------------------
 // Auth & Navigation
 // ----------------------------------------------------------------------------
+function formatUserRole(role) {
+  if (role === 'admin') return 'Admin';
+  if (role === 'barista') return 'Barista';
+  return 'Customer';
+}
+
 function renderRoleNavigation() {
   const isStaff = state.user && ['barista', 'admin'].includes(state.user.role);
   document.querySelector('[data-tab="menuTab"]').classList.toggle('hidden', isStaff);
   document.querySelector('[data-tab="trackTab"]').classList.toggle('hidden', isStaff);
   document.querySelector('[data-tab="staffTab"]').classList.toggle('hidden', !isStaff);
+}
+
+function completeSignIn(user) {
+  const previousUser = state.user;
+  if (previousUser && previousUser.role === 'customer' && user.role === 'customer'
+    && Number(previousUser.user_id) !== Number(user.user_id)) {
+    state.selectedOrderId = null;
+  }
+  state.user = user;
+  document.getElementById('authModal').classList.add('hidden');
+  onUserChanged();
+  showToast(`Signed in as ${user.full_name}.`);
 }
 
 function renderAuthBar() {
@@ -92,15 +110,43 @@ function renderAuthBar() {
     return;
   }
 
-  bar.innerHTML = `
-    <button class="ghost-btn" id="switchAccountBtn" type="button">Switch account</button>
-    <button class="ghost-btn" id="logoutBtn" type="button">Sign out</button>
-  `;
-  document.getElementById('switchAccountBtn').onclick = openAuthModal;
-  document.getElementById('logoutBtn').onclick = async () => {
+  bar.innerHTML = '';
+
+  const accountBadge = document.createElement('span');
+  accountBadge.className = 'auth-user-pill';
+  accountBadge.title = state.user.email || state.user.full_name;
+
+  const dot = document.createElement('span');
+  dot.className = 'auth-status-dot';
+  dot.setAttribute('aria-hidden', 'true');
+
+  const nameEl = document.createElement('span');
+  nameEl.className = 'auth-user-name';
+  nameEl.textContent = state.user.full_name;
+
+  const roleEl = document.createElement('span');
+  roleEl.className = 'auth-user-role';
+  roleEl.textContent = formatUserRole(state.user.role);
+
+  accountBadge.append(dot, nameEl, roleEl);
+
+  const switchBtn = document.createElement('button');
+  switchBtn.className = 'ghost-btn';
+  switchBtn.id = 'switchAccountBtn';
+  switchBtn.type = 'button';
+  switchBtn.textContent = 'Switch account';
+  switchBtn.onclick = openAuthModal;
+
+  const logoutBtn = document.createElement('button');
+  logoutBtn.className = 'ghost-btn';
+  logoutBtn.id = 'logoutBtn';
+  logoutBtn.type = 'button';
+  logoutBtn.textContent = 'Sign out';
+  logoutBtn.onclick = async () => {
     await api('/api/auth/logout', { method: 'POST' });
     state.user = null;
     state.orders = [];
+    state.selectedOrderId = null;
     renderAuthBar();
     renderOrdersList();
     renderStaffPanel();
@@ -109,10 +155,21 @@ function renderAuthBar() {
     activateTab('menuTab');
     showToast('Signed out.');
   };
+
+  bar.append(accountBadge, switchBtn, logoutBtn);
 }
 
 async function openAuthModal() {
   document.getElementById('authModal').classList.remove('hidden');
+  const currentBanner = document.getElementById('currentAccountBanner');
+  if (state.user) {
+    currentBanner.textContent = `Signed in as ${state.user.full_name} (${formatUserRole(state.user.role)})`;
+    currentBanner.classList.remove('hidden');
+  } else {
+    currentBanner.textContent = '';
+    currentBanner.classList.add('hidden');
+  }
+
   const demoWrap = document.getElementById('demoButtons');
   const demoCodeEntry = document.getElementById('demoCodeEntry');
   const demoAccessCode = document.getElementById('demoAccessCode');
@@ -120,14 +177,16 @@ async function openAuthModal() {
   let selectedDemoId = null;
   demoCodeEntry.classList.add('hidden');
   demoAccessCode.value = '';
+  document.getElementById('authPassword').value = '';
   try {
     const { users: demos, passwordRequired } = await api('/api/demo-users');
     demoWrap.innerHTML = demos.map(u => {
       const roleLabel = u.role === 'admin' ? 'Admin' : 'Customer';
       const displayName = u.role === 'admin' ? u.full_name : u.full_name.split(' ')[0];
+      const isCurrent = state.user && Number(state.user.user_id) === Number(u.user_id);
       return `
-        <button type="button" class="small-btn" data-demo-id="${u.user_id}">
-          ${roleLabel}: ${displayName}
+        <button type="button" class="small-btn ${isCurrent ? 'active-demo' : ''}" data-demo-id="${u.user_id}" ${isCurrent ? 'aria-current="true"' : ''}>
+          ${isCurrent ? '✓ ' : ''}${roleLabel}: ${displayName}
         </button>
       `;
     }).join('');
@@ -135,7 +194,7 @@ async function openAuthModal() {
       btn.onclick = async () => {
         if (passwordRequired) {
           selectedDemoId = btn.dataset.demoId;
-          demoCodePrompt.textContent = `Enter the demo access code to continue as ${btn.textContent.trim()}.`;
+          demoCodePrompt.textContent = `Enter the demo access code to continue as ${btn.textContent.replace(/^✓\s*/, '').trim()}.`;
           demoCodeEntry.classList.remove('hidden');
           demoAccessCode.focus();
           return;
@@ -146,10 +205,7 @@ async function openAuthModal() {
             method: 'POST',
             body: JSON.stringify({ demoUserId: btn.dataset.demoId })
           });
-          state.user = user;
-          document.getElementById('authModal').classList.add('hidden');
-          onUserChanged();
-          showToast('Signed in.');
+          completeSignIn(user);
         } catch (err) {
           showToast(err.message);
         }
@@ -171,11 +227,8 @@ async function openAuthModal() {
             demoPassword: demoAccessCode.value
           })
         });
-        state.user = user;
         demoAccessCode.value = '';
-        document.getElementById('authModal').classList.add('hidden');
-        onUserChanged();
-        showToast('Signed in.');
+        completeSignIn(user);
       } catch (err) {
         showToast(err.message);
         demoAccessCode.focus();
@@ -220,10 +273,7 @@ function setupAuthForm() {
           body: JSON.stringify({ email, password })
         });
       }
-      state.user = res.user;
-      modal.classList.add('hidden');
-      onUserChanged();
-      showToast('Signed in.');
+      completeSignIn(res.user);
     } catch (err) {
       showToast(err.message);
     }
@@ -437,6 +487,14 @@ function renderCart() {
 
 function renderOrderingAccess() {
   const canOrder = canPlaceOrders();
+  const cartAccountNote = document.getElementById('cartAccountNote');
+  if (state.user && canOrder) {
+    cartAccountNote.textContent = `Ordering as ${state.user.full_name}`;
+    cartAccountNote.classList.remove('hidden');
+  } else {
+    cartAccountNote.textContent = '';
+    cartAccountNote.classList.add('hidden');
+  }
   document.getElementById('orderUnavailableNote').classList.toggle('hidden', canOrder);
   document.getElementById('cartItems').classList.toggle('hidden', !canOrder);
   document.querySelector('.cart-total-row').classList.toggle('hidden', !canOrder);
@@ -494,13 +552,19 @@ function setupCheckout() {
 // Tab 2: Live Order Tracker & Verified Reviews
 // ----------------------------------------------------------------------------
 async function loadMyOrders() {
+  const ordersAccountNote = document.getElementById('ordersAccountNote');
   if (!state.user) {
+    ordersAccountNote.textContent = '';
+    ordersAccountNote.classList.add('hidden');
     document.getElementById('myOrdersList').innerHTML =
       `<p class="empty-note">Sign in to track your orders and submit verified reviews.</p>`;
     document.getElementById('orderDetailCard').innerHTML =
       `<p class="empty-note">No account signed in.</p>`;
     return;
   }
+
+  ordersAccountNote.textContent = `Signed in as ${state.user.full_name} (${state.user.email})`;
+  ordersAccountNote.classList.remove('hidden');
 
   state.orders = await api('/api/orders');
   renderOrdersList();
@@ -516,6 +580,11 @@ async function loadMyOrders() {
 }
 
 function renderOrdersList() {
+  const ordersAccountNote = document.getElementById('ordersAccountNote');
+  if (!state.user) {
+    ordersAccountNote.textContent = '';
+    ordersAccountNote.classList.add('hidden');
+  }
   const wrap = document.getElementById('myOrdersList');
   if (!state.orders.length) {
     wrap.innerHTML = `<p class="empty-note">No orders found.</p>`;
@@ -674,12 +743,15 @@ async function selectOrder(orderId) {
 async function renderStaffPanel() {
   const guard = document.getElementById('staffGuard');
   const content = document.getElementById('staffContent');
+  const staffAccountNote = document.getElementById('staffAccountNote');
   const isStaff = state.user && ['barista', 'admin'].includes(state.user.role);
 
   guard.classList.toggle('hidden', isStaff);
   content.classList.toggle('hidden', !isStaff);
 
   if (!isStaff) {
+    staffAccountNote.textContent = '';
+    staffAccountNote.classList.add('hidden');
     guard.innerHTML = `
       <h2>Café Staff Workspace</h2>
       <p class="empty-note">Sign in as ChaGunjan to confirm orders, update the menu, and view café insights.</p>
@@ -688,6 +760,9 @@ async function renderStaffPanel() {
     document.getElementById('staffLoginPromptBtn').onclick = openAuthModal;
     return;
   }
+
+  staffAccountNote.textContent = `Signed in as ${state.user.full_name} (${formatUserRole(state.user.role)})`;
+  staffAccountNote.classList.remove('hidden');
 
   document.querySelectorAll('.staff-nav-btn').forEach(button => {
     button.onclick = () => activateStaffView(button.dataset.staffView);

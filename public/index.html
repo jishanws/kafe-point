@@ -32,6 +32,7 @@
         <h2 id="authModalTitle">Sign In to KafePoint</h2>
         <button id="closeAuthModal" class="icon-btn" type="button">&times;</button>
       </div>
+      <p id="currentAccountBanner" class="current-account-banner hidden"></p>
       <div class="demo-row" id="demoButtons"></div>
       <form id="demoCodeEntry" class="demo-code-entry hidden">
         <p id="demoCodePrompt" class="empty-note"></p>
@@ -88,6 +89,7 @@
 
         <aside class="cart-card">
           <h3>Your order</h3>
+          <p id="cartAccountNote" class="account-inline-note hidden"></p>
           <p id="orderUnavailableNote" class="empty-note hidden">Switch to a customer account to place an order.</p>
           <div id="cartItems" class="cart-items">
             <p class="empty-note">Tap any drink or snack to start an order.</p>
@@ -148,6 +150,7 @@
             <h2>My Orders</h2>
             <button id="refreshOrdersBtn" class="ghost-btn" type="button">Refresh</button>
           </div>
+          <p id="ordersAccountNote" class="account-inline-note hidden"></p>
           <div id="myOrdersList" class="order-list"></div>
         </div>
 
@@ -164,6 +167,7 @@
         <header class="staff-identity">
           <p>Staff workspace</p>
           <h2 data-cafe-name></h2>
+          <p id="staffAccountNote" class="account-inline-note hidden"></p>
         </header>
         <nav class="staff-subnav" aria-label="Staff workspace">
           <button type="button" class="staff-nav-btn active" data-staff-view="orders" aria-controls="staffOrdersView" aria-pressed="true">Orders</button>

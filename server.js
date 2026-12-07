@@ -25,6 +25,10 @@ app.get(CAFE_MENU_PATH, (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 // ----------------------------------------------------------------------------
 // Signed session cookie and password helpers
